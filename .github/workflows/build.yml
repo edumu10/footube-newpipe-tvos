@@ -1,0 +1,103 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tvos:
+    # Runner estándar: gratis en repositorios públicos. No usar los "-large" ni "-xlarge".
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generar el proyecto de Xcode
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Pruebas del núcleo
+        run: swift test --package-path Packages/FooTubeCore
+
+      - name: Preparar el simulador de Apple TV
+        run: |
+          find_tv() {
+            xcrun simctl list devices available --json |
+              jq -r '[.devices | to_entries[] | select(.key | contains("tvOS")) | .value[].udid] | last // empty'
+          }
+          UDID=$(find_tv)
+          if [ -z "$UDID" ]; then
+            xcodebuild -downloadPlatform tvOS
+            UDID=$(find_tv)
+          fi
+          test -n "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Compilar para el simulador de Apple TV
+        run: |
+          set -o pipefail
+          xcodebuild build -project FooTube.xcodeproj -scheme FooTube \
+            -destination "id=$UDID" -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Compilar para Apple TV (sin firmar)
+        run: |
+          xcodebuild build -project FooTube.xcodeproj -scheme FooTube -configuration Release \
+            -destination "generic/platform=tvOS" -derivedDataPath build/tv \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          mkdir -p build/ipa/Payload
+          cp -R build/tv/Build/Products/Release-appletvos/FooTube.app build/ipa/Payload/
+          du -sh build/ipa/Payload/FooTube.app
+          (cd build/ipa && zip -qry ../FooTube-sin-firmar.ipa Payload)
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: FooTube
+          path: build/FooTube-sin-firmar.ipa
+          if-no-files-found: warn
+
+  # atvloadly vigila las Releases del repo, firma el .ipa y lo instala en el Apple TV.
+  publicar:
+    needs: tvos
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: FooTube
+          path: build
+
+      - name: Publicar la versión
+        run: |
+          # Sin cambios en la app no se publica nada, para no reinstalarla en balde.
+          PREV=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$PREV" ] && git diff --quiet "$PREV" HEAD -- App Packages project.yml Config; then
+            echo "La app no cambia desde $PREV."
+            exit 0
+          fi
+          VER=$(sed -nE 's/.*MARKETING_VERSION: "([^"]+)".*/\1/p' project.yml | head -1)
+          test -n "$VER"
+          gh release create "v$VER-$GITHUB_RUN_NUMBER" build/FooTube-sin-firmar.ipa \
+            --target "$GITHUB_SHA" --latest \
+            --title "FooTube $VER ($GITHUB_RUN_NUMBER)" \
+            --notes "$(git log -1 --format=%s)"
