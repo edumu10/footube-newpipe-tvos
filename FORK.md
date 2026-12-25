@@ -1,0 +1,61 @@
+# Fork en español: cliente tipo NewPipe para Apple TV
+
+Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un cliente nativo de YouTube para tvOS 18+ e iOS 18+ que resuelve los streams **en el propio dispositivo** y los reproduce con `AVPlayer`: sin anuncios, sin web player, sin cuenta de Google y sin depender de instancias de Invidious ni Piped.
+
+## Estado del fork
+
+- Rama de trabajo: `fork-newpipe-tvos` (creada desde `main`).
+- **Función añadida: importar/exportar suscripciones en formato NewPipe (`subscriptions.json`)**
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 5000 entradas).
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionStore.swift`: `exportBackupJSON()` e `importBackupJSON(_:)` (fusión sin borrar canales existentes ni avatares).
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero y parada automática al salir de la página o tras 10 minutos.
+  - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
+  - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
+  - Textos nuevos en `App/Localizable.xcstrings` (inglés + alemán, como el resto del proyecto).
+- `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
+
+## Cómo usar la importación/exportación
+
+- **En Apple TV**: Ajustes → *Import / Export Subscriptions*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/subscriptions.json`:
+  - **Exportar**: abre esa URL en el iPhone o Mac en la misma Wi-Fi; se descarga `subscriptions.json` (formato NewPipe, importable también en PipePipe/FreeTube).
+  - **Importar**: envía tu `subscriptions.json` con `curl --data-binary @subscriptions.json "<URL>"` (o una Shortcut/app que haga HTTP POST) desde el móvil o Mac. La página muestra cuántos canales se importaron y cuántos se omitieron. Solo se importan canales de YouTube con ID `UC…`; los `@handle`, URLs de usuario y servicios ajenos (SoundCloud, etc.) se cuentan como omitidos.
+- **En iPhone/iPad**: Ajustes → *Import Subscriptions…* / *Export Subscriptions…* usa el selector de archivos del sistema.
+
+## Qué incluye / qué falta frente a NewPipe
+
+Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones.
+
+Diferencias principales con NewPipe: no hay descargas locales de vídeo/audio (tvOS puede purgar archivos de la app), no hay interfaz en español (los textos están en inglés y alemán en `App/Localizable.xcstrings`; los nuevos textos siguen esa convención) y está limitado a H.264 ≤ 1080p / AAC para funcionar también en Apple TV HD (A8).
+
+## Compilar e instalar (en un Mac)
+
+Requisitos: Mac con **Xcode 26 o posterior** (SDK tvOS 26), Apple ID (el gratuito sirve), Apple TV en la misma red y Homebrew.
+
+```bash
+brew install xcodegen xcbeautify
+```
+
+1. En Xcode: **Settings → Accounts** → añade tu Apple ID y copia el **Team ID** (10 caracteres) a `Config/Signing.local.xcconfig` (`DEVELOPMENT_TEAM`).
+2. En la Apple TV: **Ajustes → Remotes y dispositivos → App Remote y dispositivos**, deja la pantalla abierta.
+3. En Xcode: **Window → Devices and Simulators** → empareja (**Pair**) la Apple TV e introduce el código.
+4. Cambia el nombre que verás en la pantalla de la Apple TV en `project.yml` (`INFOPLIST_KEY_CFBundleDisplayName`) si quieres algo distinto de `FooTube`, y el prefijo de bundle ID en `Config/Signing.local.xcconfig`.
+5. Compila, instala y lanza:
+
+```bash
+scripts/run-device.sh
+```
+
+Con un Apple ID gratuito la app **deja de abrirse a los 7 días**: vuelve a ejecutar `scripts/run-device.sh` para renovarla (suscripciones e historial se conservan). Con Apple Developer de pago ($99/año) la instalación dura un año.
+
+Antes de entregar cualquier cambio de código, ejecuta en el Mac:
+
+```bash
+scripts/check.sh fast   # floor, formato, secretos
+scripts/check.sh task   # + build/tests de FooTubeCore, build tvOS e iOS, dependencias
+```
+
+Ambos deben terminar con código 0; las reglas están en `CONSTRAINTS.md` (Swift 6, cero warnings, cero suppressions, textos en `App/Localizable.xcstrings`).
+
+## Límites
+
+Este entorno de edición corre en Windows: permite escribir y modificar el código Swift, pero **no compilarlo, firmarlo ni ejecutar las comprobaciones de Xcode**. La verificación final se hace en el Mac con `scripts/check.sh task`. El proyecto no está afiliado a YouTube/Google; resolver los streams por esta vía va contra los términos de servicio de YouTube y el funcionamiento puede romperse cuando cambian sus APIs internas. Uso personal bajo tu responsabilidad.

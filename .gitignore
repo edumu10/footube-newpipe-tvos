@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+build/
+DerivedData/
+*.xcodeproj/
+buildServer.json
+xcuserdata/
+Config/Signing.local.xcconfig
+# Agent skill installs (local tooling, not part of the app)
+.agents/
+.claude/
+skills-lock.json

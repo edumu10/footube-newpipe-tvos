@@ -1,0 +1,341 @@
+import Foundation
+import Network
+import os
+#if canImport(Darwin)
+import Darwin
+#endif
+
+/// Minimal HTTP/1.1 exchange for transferring `subscriptions.json` with a phone or Mac on the same
+/// Wi-Fi. Used on Apple TV because tvOS has no document picker or file sharing UI.
+///
+/// The URL carries a random 128-bit token and the listener exists only while the transfer page is
+/// open (and stops after 10 minutes). It binds to an ephemeral port on all local interfaces and
+/// never touches the internet. Incoming TCP listening does not require local network permission.
+public enum BackupHTTP {
+    public struct Request: Equatable, Sendable {
+        public let method: String
+        public let path: String
+        public let headers: [String: String]
+        public let body: Data
+    }
+
+    public enum ParseOutcome: Equatable, Sendable {
+        case incomplete
+        case request(Request)
+        case error(status: Int, message: String)
+    }
+
+    /// Parses one request from an accumulating connection buffer. Returns `.incomplete` until both
+    /// the headers and the `Content-Length` bytes have arrived, so callers can keep receiving.
+    public static func parse(_ buffer: Data, token: String, maxBody: Int) -> ParseOutcome {
+        guard let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8)) else { return .incomplete }
+        let headerText = String(decoding: buffer[..<headerEnd.lowerBound], as: UTF8.self)
+        let lines = headerText.split(separator: "\r\n", omittingEmptySubsequences: false)
+        guard let requestLine = lines.first else {
+            return .error(status: 400, message: "Bad Request")
+        }
+        let parts = requestLine.split(separator: " ")
+        guard parts.count == 3, String(parts[2]).hasPrefix("HTTP/") else {
+            return .error(status: 400, message: "Bad Request")
+        }
+        let method = String(parts[0])
+        let path = String(parts[1])
+        let headers = parseHeaders(lines.dropFirst())
+
+        guard path == "/\(token)/subscriptions.json" else {
+            return .error(status: 404, message: "Not Found")
+        }
+        let lengthHeader = headers["content-length"]
+        let contentLength: Int
+        if let lengthHeader {
+            guard let parsed = Int(lengthHeader), parsed >= 0 else {
+                return .error(status: 400, message: "Bad Request")
+            }
+            contentLength = parsed
+        } else {
+            contentLength = 0
+        }
+        guard contentLength <= maxBody else {
+            return .error(status: 413, message: "Payload Too Large")
+        }
+        let bodyStart = headerEnd.upperBound
+        guard buffer.count - bodyStart >= contentLength else { return .incomplete }
+        return .request(Request(method: method, path: path, headers: headers, body: Data(buffer[bodyStart ..< bodyStart + contentLength])))
+    }
+
+    /// Parses the header lines after the request line, lowercasing field names.
+    public static func parseHeaders(_ lines: some Sequence<Substring>) -> [String: String] {
+        var headers: [String: String] = [:]
+        for line in lines {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            headers[String(line[..<colon]).lowercased()] = String(line[line.index(after: colon)...])
+                .trimmingCharacters(in: .whitespaces)
+        }
+        return headers
+    }
+
+    /// Produces the full HTTP response for a parsed request. GET exports the current subscriptions;
+    /// POST merges a NewPipe-compatible backup. Every other method gets 405.
+    @MainActor
+    public static func handle(
+        _ request: Request,
+        token: String,
+        store: SubscriptionStore,
+        onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)? = nil,
+    ) -> Data {
+        guard request.path == "/\(token)/subscriptions.json" else {
+            return response(status: 404, body: Data("Not Found".utf8))
+        }
+        switch request.method {
+        case "GET":
+            do {
+                let data = try store.exportBackupJSON()
+                return response(
+                    status: 200,
+                    body: data,
+                    contentType: "application/json; charset=utf-8",
+                    extraHeaders: ["Content-Disposition": "attachment; filename=\"subscriptions.json\""],
+                )
+            } catch {
+                log.error("export failed: \(error.localizedDescription, privacy: .public)")
+                return response(status: 500, body: Data("Export failed".utf8))
+            }
+        case "POST":
+            do {
+                let result = try store.importBackupJSON(request.body)
+                let summary = BackupSummary(imported: result.channels.count, skipped: result.skipped)
+                let body = (try? JSONEncoder().encode(summary)) ?? Data("{}".utf8)
+                onImport?(result)
+                log.info("imported \(result.channels.count, privacy: .public) channels, skipped \(result.skipped, privacy: .public)")
+                return response(status: 200, body: body, contentType: "application/json; charset=utf-8")
+            } catch let failure as SubscriptionBackup.Failure {
+                return response(status: failure.httpStatus, body: Data(failure.message.utf8))
+            } catch {
+                log.error("import failed: \(error.localizedDescription, privacy: .public)")
+                return response(status: 400, body: Data("Import failed".utf8))
+            }
+        default:
+            return response(status: 405, body: Data("Method Not Allowed".utf8))
+        }
+    }
+
+    public static func response(
+        status: Int,
+        body: Data,
+        contentType: String = "text/plain; charset=utf-8",
+        extraHeaders: [String: String] = [:],
+    ) -> Data {
+        var header = "HTTP/1.1 \(status) \(reasonPhrase(status))\r\n"
+        header += "Content-Type: \(contentType)\r\n"
+        header += "Content-Length: \(body.count)\r\n"
+        header += "Cache-Control: no-store\r\n"
+        header += "Connection: close\r\n"
+        for key in extraHeaders.keys.sorted() {
+            header += "\(key): \(extraHeaders[key] ?? "")\r\n"
+        }
+        header += "\r\n"
+        return Data(header.utf8) + body
+    }
+
+    private static let log = Logger(subsystem: AppInfo.logSubsystem, category: "backup")
+
+    private struct BackupSummary: Encodable {
+        let imported: Int
+        let skipped: Int
+    }
+
+    private static func reasonPhrase(_ status: Int) -> String {
+        switch status {
+        case 200: "OK"
+        case 400: "Bad Request"
+        case 404: "Not Found"
+        case 405: "Method Not Allowed"
+        case 413: "Payload Too Large"
+        default: "Internal Server Error"
+        }
+    }
+}
+
+/// A short-lived local HTTP listener that serves and accepts `subscriptions.json`.
+@MainActor
+public final class SubscriptionBackupServer {
+    private let store: SubscriptionStore
+    private let token: String
+    private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "backup")
+    private var listener: NWListener?
+    private var handlers: [ObjectIdentifier: ConnectionHandler] = [:]
+
+    /// Called on the main actor after a successful POST import, so the app can refresh its UI and
+    /// schedule a sync round.
+    public var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
+
+    public private(set) var port: UInt16?
+
+    public init(store: SubscriptionStore, token: String = UUID().uuidString.replacingOccurrences(of: "-", with: "")) {
+        self.store = store
+        self.token = token
+    }
+
+    public var isRunning: Bool { listener != nil }
+
+    /// LAN URLs that open the transfer page (the first one is normally Wi-Fi).
+    public var urls: [URL] {
+        guard let port else { return [] }
+        return Self.localIPv4Addresses().compactMap { address in
+            URL(string: "http://\(address):\(port)/\(token)/subscriptions.json")
+        }
+    }
+
+    public func start() throws {
+        guard listener == nil else { return }
+        let listener = try NWListener(using: .tcp)
+        listener.stateUpdateHandler = { [weak self] state in
+            Task { @MainActor in self?.stateChanged(state) }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            Task { @MainActor in self?.accept(connection) }
+        }
+        listener.start(queue: DispatchQueue.global(qos: .userInitiated))
+        self.listener = listener
+    }
+
+    public func stop() {
+        listener?.cancel()
+        listener = nil
+        port = nil
+        for handler in handlers.values {
+            handler.cancel()
+        }
+        handlers.removeAll()
+    }
+
+    /// Non-loopback IPv4 addresses of the device, for the LAN transfer URL.
+    public static func localIPv4Addresses() -> [String] {
+        var addresses: [String] = []
+        var interfaces: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&interfaces) == 0 else { return addresses }
+        defer { freeifaddrs(interfaces) }
+        var cursor = interfaces
+        while let current = cursor {
+            defer { cursor = current.pointee.ifa_next }
+            guard let address = current.pointee.ifa_addr,
+                  address.pointee.sa_family == UInt8(AF_INET) else { continue }
+            var socketAddress = UnsafeRawPointer(address).assumingMemoryBound(to: sockaddr_in.self).pointee
+            var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+            guard inet_ntop(AF_INET, &socketAddress.sin_addr, &buffer, socklen_t(buffer.count)) != nil else { continue }
+            let ip = String(cString: buffer)
+            if ip != "127.0.0.1" {
+                addresses.append(ip)
+            }
+        }
+        return addresses
+    }
+
+    private func stateChanged(_ state: NWListener.State) {
+        switch state {
+        case .ready:
+            port = listener?.port?.rawValue
+        case let .failed(error):
+            logger.error("listener failed: \(error.localizedDescription, privacy: .public)")
+            stop()
+        case .cancelled:
+            stop()
+        default:
+            break
+        }
+    }
+
+    private func accept(_ connection: NWConnection) {
+        let handler = ConnectionHandler(connection: connection, token: token, store: store)
+        handler.onFinished = { [weak self] finished in
+            self?.handlers[ObjectIdentifier(finished)] = nil
+        }
+        handler.onImport = onImport
+        handlers[ObjectIdentifier(handler)] = handler
+        handler.start()
+    }
+}
+
+@MainActor
+private final class ConnectionHandler {
+    private let connection: NWConnection
+    private let token: String
+    private let store: SubscriptionStore
+    private var buffer = Data()
+    private var sentExpectContinue = false
+    var onFinished: (@MainActor (ConnectionHandler) -> Void)?
+    var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
+
+    init(connection: NWConnection, token: String, store: SubscriptionStore) {
+        self.connection = connection
+        self.token = token
+        self.store = store
+    }
+
+    func start() {
+        connection.stateUpdateHandler = { [weak self] state in
+            Task { @MainActor in
+                if case .failed = state {
+                    self?.finish()
+                }
+            }
+        }
+        connection.start(queue: DispatchQueue.global(qos: .userInitiated))
+        receive()
+    }
+
+    func cancel() {
+        connection.cancel()
+    }
+
+    private func receive() {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] content, _, isComplete, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let content {
+                    buffer.append(content)
+                }
+                if error != nil || isComplete {
+                    finish()
+                    return
+                }
+                if process() {
+                    finish()
+                } else {
+                    receive()
+                }
+            }
+        }
+    }
+
+    /// Returns true once a complete response has been sent.
+    private func process() -> Bool {
+        switch BackupHTTP.parse(buffer, token: token, maxBody: SubscriptionBackup.maxBytes) {
+        case .incomplete:
+            if let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8)) {
+                let headerText = String(decoding: buffer[..<headerEnd.lowerBound], as: UTF8.self)
+                let headers = BackupHTTP.parseHeaders(headerText.split(separator: "\r\n").dropFirst())
+                if headers["expect"]?.lowercased() == "100-continue", !sentExpectContinue {
+                    sentExpectContinue = true
+                    connection.send(content: Data("HTTP/1.1 100 Continue\r\n\r\n".utf8), completion: .contentProcessed { _ in })
+                }
+            }
+            return false
+        case let .error(status, message):
+            send(BackupHTTP.response(status: status, body: Data(message.utf8)))
+            return true
+        case let .request(request):
+            send(BackupHTTP.handle(request, token: token, store: store, onImport: onImport))
+            return true
+        }
+    }
+
+    private func send(_ response: Data) {
+        connection.send(content: response, completion: .contentProcessed { _ in })
+    }
+
+    private func finish() {
+        connection.cancel()
+        onFinished?(self)
+    }
+}
