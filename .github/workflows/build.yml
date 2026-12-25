@@ -23,6 +23,10 @@ jobs:
 
       - name: Generar el proyecto de Xcode
         run: |
+          # El paquete pide Swift tools 6.2 (Xcode 26); elige el Xcode más nuevo del runner.
+          ls -d /Applications/Xcode*.app
+          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
           command -v xcodegen || brew install xcodegen
           xcodegen generate
           xcodebuild -version
