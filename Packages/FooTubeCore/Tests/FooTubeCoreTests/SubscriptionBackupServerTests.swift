@@ -43,17 +43,17 @@ struct SubscriptionBackupServerTests {
         try store.subscribe(blender, avatar: nil)
         let path = "/\(token)/subscriptions.json"
 
-        let get = BackupHTTP.parse(request("GET", path), token: token, maxBody: SubscriptionBackup.maxBody)
+        let get = BackupHTTP.parse(request("GET", path), token: token, maxBody: SubscriptionBackup.maxBytes)
         guard case let .request(getRequest) = get else { Issue.record("expected a GET request"); return }
         let getResponse = BackupHTTP.handle(getRequest, token: token, store: store)
         #expect(String(decoding: getResponse, as: UTF8.self).hasPrefix("HTTP/1.1 200 OK\r\n"))
-        let bodyStart = try #require(getResponse.range(of: Data("\r\n\r\n".utf8))).upperBound
+        let bodyStart = #require(getResponse.range(of: Data("\r\n\r\n".utf8))).upperBound
         let body = Data(getResponse[bodyStart...])
         #expect(try SubscriptionBackup.parse(body).channels.map(\.id) == [blender.id])
 
         let other = SubscriptionStore(defaults: freshDefaults())
         var notified: SubscriptionBackup.ParseResult?
-        let post = BackupHTTP.parse(request("POST", path, body: body), token: token, maxBody: SubscriptionBackup.maxBody)
+        let post = BackupHTTP.parse(request("POST", path, body: body), token: token, maxBody: SubscriptionBackup.maxBytes)
         guard case let .request(postRequest) = post else { Issue.record("expected a POST request"); return }
         let postResponse = BackupHTTP.handle(postRequest, token: token, store: other, onImport: { notified = $0 })
         #expect(String(decoding: postResponse, as: UTF8.self).hasPrefix("HTTP/1.1 200 OK\r\n"))
@@ -65,11 +65,11 @@ struct SubscriptionBackupServerTests {
     @Test func `POST rejects bad JSON with 400 and unknown methods with 405`() {
         let store = SubscriptionStore(defaults: freshDefaults())
         let path = "/\(token)/subscriptions.json"
-        let post = BackupHTTP.parse(request("POST", path, body: Data("nope".utf8)), token: token, maxBody: SubscriptionBackup.maxBody)
+        let post = BackupHTTP.parse(request("POST", path, body: Data("nope".utf8)), token: token, maxBody: SubscriptionBackup.maxBytes)
         guard case let .request(postRequest) = post else { Issue.record("expected a POST request"); return }
         #expect(String(decoding: BackupHTTP.handle(postRequest, token: token, store: store), as: UTF8.self).hasPrefix("HTTP/1.1 400 Bad Request\r\n"))
 
-        let delete = BackupHTTP.parse(request("DELETE", path), token: token, maxBody: SubscriptionBackup.maxBody)
+        let delete = BackupHTTP.parse(request("DELETE", path), token: token, maxBody: SubscriptionBackup.maxBytes)
         guard case let .request(deleteRequest) = delete else { Issue.record("expected a DELETE request"); return }
         #expect(String(decoding: BackupHTTP.handle(deleteRequest, token: token, store: store), as: UTF8.self).hasPrefix("HTTP/1.1 405 Method Not Allowed\r\n"))
     }
