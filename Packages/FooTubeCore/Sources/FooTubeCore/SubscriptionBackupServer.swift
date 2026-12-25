@@ -223,7 +223,7 @@ public final class SubscriptionBackupServer {
             var socketAddress = UnsafeRawPointer(address).assumingMemoryBound(to: sockaddr_in.self).pointee
             var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
             guard inet_ntop(AF_INET, &socketAddress.sin_addr, &buffer, socklen_t(buffer.count)) != nil else { continue }
-            let ip = String(cString: buffer)
+            let ip = String(decoding: buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }, as: UTF8.self)
             if ip != "127.0.0.1" {
                 addresses.append(ip)
             }
@@ -293,16 +293,16 @@ private final class ConnectionHandler {
             Task { @MainActor in
                 guard let self else { return }
                 if let content {
-                    buffer.append(content)
+                    self.buffer.append(content)
                 }
                 if error != nil || isComplete {
-                    finish()
+                    self.finish()
                     return
                 }
-                if process() {
-                    finish()
+                if self.process() {
+                    self.finish()
                 } else {
-                    receive()
+                    self.receive()
                 }
             }
         }
