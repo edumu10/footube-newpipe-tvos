@@ -446,7 +446,7 @@ struct ChannelVideosResponse: YouTubeResponse {
             let url = command["commandMetadata", "webCommandMetadata", "url"].string?.lowercased() ?? ""
             let badgeTexts = lockup["contentImage", "thumbnailViewModel", "overlays"].arrayValue
                 .flatMap { $0["thumbnailBottomOverlayViewModel", "badges"].arrayValue }
-                .flatMap { $0["thumbnailBadgeViewModel", "text"].string?.lowercased() ?? "" }
+                .compactMap { $0["thumbnailBadgeViewModel", "text"].string?.lowercased() }
             let isShort = url.contains("/shorts/")
                 || command["reelWatchEndpoint"].exists()
                 || lockup["contentType"].string == "LOCKUP_CONTENT_TYPE_SHORTS"
