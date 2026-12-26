@@ -47,7 +47,7 @@ struct SubscriptionBackupServerTests {
         guard case let .request(getRequest) = get else { Issue.record("expected a GET request"); return }
         let getResponse = BackupHTTP.handle(getRequest, token: token, store: store)
         #expect(String(decoding: getResponse, as: UTF8.self).hasPrefix("HTTP/1.1 200 OK\r\n"))
-        let bodyStart = #require(getResponse.range(of: Data("\r\n\r\n".utf8))).upperBound
+        let bodyStart = try #require(getResponse.range(of: Data("\r\n\r\n".utf8))).upperBound
         let body = Data(getResponse[bodyStart...])
         #expect(try SubscriptionBackup.parse(body).channels.map(\.id) == [blender.id])
 
