@@ -81,7 +81,7 @@ private struct SettingsPage: View {
                 }
                 .focused($focus, equals: .hideWatched)
                 NavigationLink(value: SettingsView.Destination.transfer) {
-                    LabeledContent("Import / Export Subscriptions")
+                    Text("Import / Export Subscriptions")
                 }
                 .focused($focus, equals: .transfer)
             }
