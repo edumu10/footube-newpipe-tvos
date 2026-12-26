@@ -206,7 +206,7 @@ public struct InnerTubeCatalog: Catalog {
     /// YouTubeModel is a non-Sendable class; a fresh one per request keeps this type Sendable.
     /// Requests use the device's preferred language (dates, view counts and channel descriptions in the
     /// owner's language, e.g. `de-DE`) and region, falling back to `en-US`. `FeedMerger.age(of:)`
-    /// parses English and German relative ages.
+    /// parses English, German and Spanish relative ages.
     private static func model() -> YouTubeModel {
         let model = YouTubeModel()
         let language = Locale.preferredLanguages.first

@@ -28,15 +28,25 @@ public struct FeedService: Sendable {
     /// A channel that fails keeps its videos from `previous` (logged). Returns nil only if every
     /// channel failed. Equal ages are ordered by channel order, not by network completion.
     public func refresh(_ channels: [ChannelRef], previous: FeedSnapshot? = nil) async -> FeedSnapshot? {
+        await refreshWithAvatars(channels, previous: previous).snapshot
+    }
+
+    /// `refresh`, plus the avatars the channel pages carried, by channel ID: channels imported from a
+    /// backup have none yet.
+    public func refreshWithAvatars(
+        _ channels: [ChannelRef],
+        previous: FeedSnapshot? = nil,
+    ) async -> (snapshot: FeedSnapshot?, avatars: [String: URL]) {
+        var avatars: [String: URL] = [:]
         var pages = [[VideoSummary]](repeating: [], count: channels.count)
         var failures = 0
-        await withTaskGroup(of: (Int, [VideoSummary]?).self) { group in
+        await withTaskGroup(of: (Int, ChannelPage?).self) { group in
             var pending = channels.enumerated().makeIterator()
             func enqueue() {
                 guard let (index, channel) = pending.next() else { return }
                 group.addTask { [catalog, logger] in
                     do throws(CatalogError) {
-                        return try await (index, catalog.channel(channel.id).videos.items)
+                        return try await (index, catalog.channel(channel.id))
                     } catch {
                         logger.error("\(channel.id, privacy: .private(mask: .hash)): \(error.message, privacy: .public)")
                         return (index, nil)
@@ -48,7 +58,8 @@ public struct FeedService: Sendable {
             }
             for await (index, page) in group {
                 if let page {
-                    pages[index] = page
+                    pages[index] = page.videos.items
+                    avatars[channels[index].id] = page.avatar
                 } else {
                     failures += 1
                     pages[index] = previous?.items.filter { $0.channel?.id == channels[index].id } ?? []
@@ -57,8 +68,8 @@ public struct FeedService: Sendable {
             }
         }
         logger.info("refreshed \(channels.count) channels, \(failures) failed")
-        guard failures < channels.count || channels.isEmpty else { return nil }
-        return FeedSnapshot(fetchedAt: .now, items: FeedMerger.merge(pages, limit: Self.limit))
+        guard failures < channels.count || channels.isEmpty else { return (nil, avatars) }
+        return (FeedSnapshot(fetchedAt: .now, items: FeedMerger.merge(pages, limit: Self.limit)), avatars)
     }
 }
 
@@ -76,18 +87,19 @@ enum FeedMerger {
             .map(\.element)
     }
 
-    /// Seconds since publishing from YouTube's English or German relative text ("3 days ago",
-    /// "Streamed 2 hours ago", "vor 3 Tagen", "vor 2 Tagen gestreamt", "Premiere vor 6 Tagen").
+    /// Seconds since publishing from YouTube's English, German or Spanish relative text ("3 days ago",
+    /// "Streamed 2 hours ago", "vor 3 Tagen", "vor 2 Tagen gestreamt", "Premiere vor 6 Tagen",
+    /// "hace 3 días", "Emitido hace 2 horas").
     static func age(of text: String) -> Double? {
-        let words = text.lowercased().split(separator: " ").map(String.init)
+        let words = text.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         let count: Double?
         let unit: String
         if let ago = words.lastIndex(of: "ago"), ago >= 2 {
             count = Double(words[ago - 2])
             unit = words[ago - 1]
-        } else if let vor = words.firstIndex(of: "vor"), vor + 2 < words.count {
-            count = Double(words[vor + 1])
-            unit = words[vor + 2]
+        } else if let prefix = words.firstIndex(where: { $0 == "vor" || $0 == "hace" }), prefix + 2 < words.count {
+            count = Double(words[prefix + 1])
+            unit = words[prefix + 2]
         } else {
             return nil
         }
@@ -96,13 +108,16 @@ enum FeedMerger {
     }
 
     private static let unitSeconds: [String: Double] = [
-        "second": 1, "seconds": 1, "sekunde": 1, "sekunden": 1,
-        "minute": 60, "minutes": 60, "minuten": 60,
-        "hour": 3600, "hours": 3600, "stunde": 3600, "stunden": 3600,
-        "day": 86400, "days": 86400, "tag": 86400, "tagen": 86400,
+        "second": 1, "seconds": 1, "sekunde": 1, "sekunden": 1, "segundo": 1, "segundos": 1,
+        "minute": 60, "minutes": 60, "minuten": 60, "minuto": 60, "minutos": 60,
+        "hour": 3600, "hours": 3600, "stunde": 3600, "stunden": 3600, "hora": 3600, "horas": 3600,
+        "day": 86400, "days": 86400, "tag": 86400, "tagen": 86400, "día": 86400, "días": 86400,
         "week": 7 * 86400, "weeks": 7 * 86400, "woche": 7 * 86400, "wochen": 7 * 86400,
+        "semana": 7 * 86400, "semanas": 7 * 86400,
         "month": 30 * 86400, "months": 30 * 86400, "monat": 30 * 86400, "monaten": 30 * 86400,
+        "mes": 30 * 86400, "meses": 30 * 86400,
         "year": 365 * 86400, "years": 365 * 86400, "jahr": 365 * 86400, "jahren": 365 * 86400,
+        "año": 365 * 86400, "años": 365 * 86400,
     ]
 }
 

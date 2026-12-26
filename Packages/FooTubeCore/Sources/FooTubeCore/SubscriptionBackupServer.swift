@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Observation
 import os
 #if canImport(Darwin)
 import Darwin
@@ -25,6 +26,15 @@ public enum BackupHTTP {
         case error(status: Int, message: String)
     }
 
+    /// The page for people (`BackupPage`); the file is next to it.
+    public static func pagePath(token: String) -> String {
+        "/\(token)/"
+    }
+
+    public static func filePath(token: String) -> String {
+        "/\(token)/subscriptions.json"
+    }
+
     /// Parses one request from an accumulating connection buffer. Returns `.incomplete` until both
     /// the headers and the `Content-Length` bytes have arrived, so callers can keep receiving.
     public static func parse(_ buffer: Data, token: String, maxBody: Int) -> ParseOutcome {
@@ -42,7 +52,7 @@ public enum BackupHTTP {
         let path = String(parts[1])
         let headers = parseHeaders(lines.dropFirst())
 
-        guard path == "/\(token)/subscriptions.json" else {
+        guard path == pagePath(token: token) || path == filePath(token: token) else {
             return .error(status: 404, message: "Not Found")
         }
         let lengthHeader = headers["content-length"]
@@ -74,8 +84,9 @@ public enum BackupHTTP {
         return headers
     }
 
-    /// Produces the full HTTP response for a parsed request. GET exports the current subscriptions;
-    /// POST merges a NewPipe-compatible backup. Every other method gets 405.
+    /// Produces the full HTTP response for a parsed request. GET returns the transfer page or, on the
+    /// file's path, the current subscriptions; POST (on either) merges a NewPipe-compatible backup.
+    /// Every other method gets 405.
     @MainActor
     public static func handle(
         _ request: Request,
@@ -83,10 +94,17 @@ public enum BackupHTTP {
         store: SubscriptionStore,
         onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)? = nil,
     ) -> Data {
-        guard request.path == "/\(token)/subscriptions.json" else {
+        guard request.path == pagePath(token: token) || request.path == filePath(token: token) else {
             return response(status: 404, body: Data("Not Found".utf8))
         }
         switch request.method {
+        case "GET" where request.path == pagePath(token: token):
+            return response(
+                status: 200,
+                body: Data(BackupPage.html.utf8),
+                contentType: "text/html; charset=utf-8",
+                extraHeaders: ["Content-Security-Policy": BackupPage.securityPolicy, "Referrer-Policy": "no-referrer"],
+            )
         case "GET":
             do {
                 let data = try store.exportBackupJSON()
@@ -156,18 +174,20 @@ public enum BackupHTTP {
     }
 }
 
-/// A short-lived local HTTP listener that serves and accepts `subscriptions.json`.
+/// A short-lived local HTTP listener that serves and accepts `subscriptions.json`. Observable, because
+/// `port` (and so `urls`) is only known once the listener is ready, after `start()` returned.
 @MainActor
+@Observable
 public final class SubscriptionBackupServer {
     private let store: SubscriptionStore
     private let token: String
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "backup")
-    private var listener: NWListener?
-    private var handlers: [ObjectIdentifier: ConnectionHandler] = [:]
+    @ObservationIgnored private var listener: NWListener?
+    @ObservationIgnored private var handlers: [ObjectIdentifier: ConnectionHandler] = [:]
 
     /// Called on the main actor after a successful POST import, so the app can refresh its UI and
     /// schedule a sync round.
-    public var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
+    @ObservationIgnored public var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
 
     public private(set) var port: UInt16?
 
@@ -182,7 +202,7 @@ public final class SubscriptionBackupServer {
     public var urls: [URL] {
         guard let port else { return [] }
         return Self.localIPv4Addresses().compactMap { address in
-            URL(string: "http://\(address):\(port)/\(token)/subscriptions.json")
+            URL(string: "http://\(address):\(port)\(BackupHTTP.pagePath(token: token))")
         }
     }
 
@@ -299,16 +319,14 @@ private final class ConnectionHandler {
                     self.finish()
                     return
                 }
-                if self.process() {
-                    self.finish()
-                } else {
+                if !self.process() {
                     self.receive()
                 }
             }
         }
     }
 
-    /// Returns true once a complete response has been sent.
+    /// Returns true once a response is on its way; `send` then closes the connection.
     private func process() -> Bool {
         switch BackupHTTP.parse(buffer, token: token, maxBody: SubscriptionBackup.maxBytes) {
         case .incomplete:
@@ -331,7 +349,9 @@ private final class ConnectionHandler {
     }
 
     private func send(_ response: Data) {
-        connection.send(content: response, completion: .contentProcessed { _ in })
+        connection.send(content: response, completion: .contentProcessed { [weak self] _ in
+            Task { @MainActor in self?.finish() }
+        })
     }
 
     private func finish() {

@@ -13,6 +13,9 @@ final class FeedModel {
     private(set) var isRefreshing = false
     private(set) var lastError: String?
 
+    /// Avatars seen during a refresh, by channel ID (`SubscriptionsModel` keeps the missing ones).
+    @ObservationIgnored var onAvatars: (@MainActor ([String: URL]) -> Void)?
+
     private let service: FeedService
     private let cache: FeedCache
     /// Channel IDs the current snapshot was built from.
@@ -48,13 +51,17 @@ final class FeedModel {
             if current.isEmpty {
                 snapshot = nil
                 snapshotChannels = []
-            } else if let fresh = await service.refresh(current.map(\.channel), previous: snapshot) {
-                snapshot = fresh
-                snapshotChannels = current.map(\.id)
-                lastError = nil
-                try? cache.save(fresh)
             } else {
-                lastError = String(localized: "Couldn't refresh the feed. Check the connection and try again.")
+                let (fresh, avatars) = await service.refreshWithAvatars(current.map(\.channel), previous: snapshot)
+                if let fresh {
+                    snapshot = fresh
+                    snapshotChannels = current.map(\.id)
+                    lastError = nil
+                    try? cache.save(fresh)
+                } else {
+                    lastError = String(localized: "Couldn't refresh the feed. Check the connection and try again.")
+                }
+                onAvatars?(avatars)
             }
             next = queued.flatMap { $0.map(\.id) == snapshotChannels ? nil : $0 }
         }

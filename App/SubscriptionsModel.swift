@@ -1,6 +1,7 @@
 import FooTubeCore
 import Foundation
 import Observation
+import os
 
 /// Observable view of the local subscriptions for SwiftUI.
 @MainActor
@@ -13,6 +14,7 @@ final class SubscriptionsModel {
     @ObservationIgnored var onLocalChange: (@MainActor () -> Void)?
 
     private let store: SubscriptionStore
+    private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "storage")
 
     init(store: SubscriptionStore) {
         self.store = store
@@ -40,6 +42,18 @@ final class SubscriptionsModel {
             onLocalChange?()
         } catch {
             lastError = String(localized: "Couldn't save subscription: \(error.localizedDescription)")
+        }
+    }
+
+    /// Keeps avatars the feed refresh found for channels that have none. Runs unasked, so a failure is
+    /// only logged; the next refresh tries again.
+    func fillAvatars(_ avatars: [String: URL]) {
+        do {
+            guard try store.fillAvatars(avatars) else { return }
+            subscriptions = store.channels()
+            onLocalChange?()
+        } catch {
+            logger.error("Couldn't save avatars: \(error.localizedDescription, privacy: .public)")
         }
     }
 

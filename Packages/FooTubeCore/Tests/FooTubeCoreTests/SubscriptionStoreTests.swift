@@ -33,6 +33,36 @@ struct SubscriptionStoreTests {
         #expect(store.channels() == [Subscription(id: blender.id, name: "Blender", avatar: URL(string: "https://yt3.ggpht.com/a.jpg"))])
     }
 
+    @Test func `filling avatars only touches subscribed channels without one`() throws {
+        let store = SubscriptionStore(defaults: freshDefaults())
+        let old = try #require(URL(string: "https://yt3.ggpht.com/old.jpg"))
+        let new = try #require(URL(string: "https://yt3.ggpht.com/new.jpg"))
+        try store.subscribe(blender, avatar: nil)
+        try store.subscribe(rick, avatar: old)
+        #expect(try store.fillAvatars([blender.id: new, rick.id: new, "unknown": new]))
+        #expect(store.channels().map(\.avatar) == [new, old])
+        #expect(try !store.fillAvatars([blender.id: old]))
+        try store.unsubscribe(blender.id)
+        #expect(try !store.fillAvatars([blender.id: new]))
+        #expect(!store.isSubscribed(blender.id))
+    }
+
+    @Test func `a filled avatar doesn't undo a later unsubscribe on another device`() throws {
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let here = SubscriptionStore(defaults: freshDefaults(), now: clock.now)
+        let there = SubscriptionStore(defaults: freshDefaults(), now: clock.now)
+        try here.subscribe(blender, avatar: nil)
+        try there.replace(here.document())
+        clock.advance(by: 60)
+        try there.unsubscribe(blender.id)
+        clock.advance(by: 60)
+        let avatar = try #require(URL(string: "https://yt3.ggpht.com/a.jpg"))
+        #expect(try here.fillAvatars([blender.id: avatar]))
+        let filled = try #require(here.document().entries.first)
+        let removed = try #require(there.document().entries.first)
+        #expect(filled.changedAt < removed.changedAt)
+    }
+
     @Test func `channels are listed alphabetically by name`() throws {
         let store = SubscriptionStore(defaults: freshDefaults())
         try store.subscribe(rick, avatar: nil)

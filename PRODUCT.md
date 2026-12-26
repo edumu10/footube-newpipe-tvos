@@ -34,7 +34,7 @@ No web player, no third-party server, no account: extraction happens on-device a
 - Hardware: video `avc1` ≤ 1080p and AAC audio only; A8 CPU, 2 GB RAM, so the UI stays light and thumbnail grids must scroll smoothly.
 - State lives in `UserDefaults` on the device, optionally synced to the builder's own Cloudflare Worker (iCloud would need the paid developer program); no Takeout import.
 - Network hosts: YouTube, SponsorBlock and, when configured, the builder's sync Worker only. Remote fallbacks, other hosts, new dependencies and Google login are ask-first (SPEC → Boundaries).
-- Known limits: made-for-kids videos don't play; relative upload dates are parsed only in English and German; YouTube API changes can break playback or search until upstream libraries catch up.
+- Known limits: made-for-kids videos don't play; relative upload dates are parsed only in English, German and Spanish; YouTube API changes can break playback or search until upstream libraries catch up.
 - Not affiliated with YouTube or Google; use is against YouTube's Terms of Service, stated plainly in the README.
 
 ## Brand Commitments

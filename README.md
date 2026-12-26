@@ -28,7 +28,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 - **Resume** where you left off, plus **History** and **Watch Later** tabs (long-press a video for the menu).
 - **Sync (optional)**: subscriptions, Watch Later, History with resume positions and SponsorBlock settings stay the same on every Apple TV of the household, through your own server on Cloudflare's free plan.
 - **Settings**: SponsorBlock behavior per category, hiding watched videos in Subscriptions, **NewPipe subscription import/export**, sync status, clearing History and Watch Later, version, when a sideloaded install expires, and credits.
-- Interface in English and German; dates and counts in your device's language. Video titles stay in the video's own language: YouTube translates them in every list, so FooTube looks up each video's original title once (`youtube.com/oembed`, else the video's player data) and remembers it.
+- Interface in English, German and Spanish; dates and counts in your device's language. Video titles stay in the video's own language: YouTube translates them in every list, so FooTube looks up each video's original title once (`youtube.com/oembed`, else the video's player data) and remembers it.
 - **NewPipe subscription backup** (this fork): import and export channels as `subscriptions.json` — see [below](#newpipe-subscription-backup-this-fork).
 - Follows Apple's tvOS design: native lockups with lift and tilt, light and dark mode.
 - **iPhone and iPad** (iOS 18+): the same app with touch screens (tab bar on iPhone, sidebar on iPad), Picture in Picture and AirPlay, a Chapters list in the player, a Skip button for SponsorBlock segments, and pasting the sync configuration in Settings. No Up next on iOS: a video simply ends.
@@ -38,8 +38,8 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 Subscriptions can be exported and imported in NewPipe's `subscriptions.json` format (`{"app_version": …, "subscriptions": [{"service_id": 0, "url": "https://www.youtube.com/channel/UC…", "name": "…"}]}`), with no Google account and no cloud service:
 
 - **Apple TV:** **Settings → Import / Export Subscriptions** starts a short-lived local HTTP server (binds to an ephemeral port on the LAN, random 128-bit token in the URL, stops when you leave the page or after 10 minutes). Scan the QR code or open the address on an iPhone or Mac on the same Wi-Fi:
-  - **Export:** opening the URL downloads your current channels as `subscriptions.json` (also importable in NewPipe, PipePipe or FreeTube).
-  - **Import:** send a `subscriptions.json` file with an HTTP POST from that device, e.g. `curl --data-binary @subscriptions.json "<URL>"`. The page reports how many channels were imported and how many were skipped. tvOS has no document picker or file sharing UI, hence the local server. Inbound TCP listening needs no local network permission on tvOS.
+  - **Export:** choose **Download** on the page to get your current channels as `subscriptions.json` (also importable in NewPipe, PipePipe or FreeTube).
+  - **Import:** tap **Choose File** on the page and pick a `subscriptions.json` file (or send it with `curl --data-binary @subscriptions.json "<URL>"`). The page reports how many channels were imported and how many were skipped. tvOS has no document picker or file sharing UI, hence the local server. Inbound TCP listening needs no local network permission on tvOS.
 - **iPhone and iPad:** **Settings → Import Subscriptions…** / **Export Subscriptions…** uses the system file picker.
 - Only YouTube channels with a `UC…` ID are imported; `@handle` URLs, legacy user URLs, duplicates and non-YouTube services are counted as skipped. Importing merges with the existing list and keeps saved avatars.
 
@@ -228,7 +228,7 @@ Background on why it's built this way: [docs/research.md](docs/research.md).
 
 - FooTube is a personal project, not affiliated with or endorsed by YouTube or Google. Accessing YouTube this way is against YouTube's Terms of Service. Use it for yourself, at your own risk.
 - YouTube changes its internal API regularly. When it does, playback or search can break until the libraries catch up.
-- Made-for-kids videos currently don't play, and relative upload dates for sorting the feed are only parsed in English and German.
+- Made-for-kids videos currently don't play, and relative upload dates for sorting the feed are only parsed in English, German and Spanish.
 
 ## Credits and license
 
