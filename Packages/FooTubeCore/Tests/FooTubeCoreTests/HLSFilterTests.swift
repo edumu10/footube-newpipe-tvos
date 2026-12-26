@@ -116,7 +116,7 @@ struct HLSRenditionDefaultsTests {
     }()
 
     private func renditions(_ text: String, type: String) -> [String] {
-        text.split(separator: "\n").filter { $0.hasPrefix("#EXT-X-MEDIA:") && $0.contains("TYPE=\(type),") }.map(String.init)
+        text.split(whereSeparator: \.isNewline).filter { $0.hasPrefix("#EXT-X-MEDIA:") && $0.contains("TYPE=\(type),") }.map(String.init)
     }
 
     private func isAutomatic(_ rendition: String) -> Bool {
