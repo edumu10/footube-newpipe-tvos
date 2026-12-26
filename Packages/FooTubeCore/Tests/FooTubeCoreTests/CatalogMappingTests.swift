@@ -74,7 +74,7 @@ struct CatalogMappingTests {
         let json = JSON(parseJSON: """
         {
           "contents": { "twoColumnBrowseResultsRenderer": { "tabs": [ { "tabRenderer": {
-            "title": "Videos",
+            "title": "Videos", "selected": true, "endpoint": { "commandMetadata": { "webCommandMetadata": { "url": "/@channel/videos" } }, "browseEndpoint": { "params": "params" } },
             "content": { "richGridRenderer": { "contents": [
               { "richItemRenderer": { "content": { "lockupViewModel": {
                 "contentId": "aaaaaaaaaaa", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
