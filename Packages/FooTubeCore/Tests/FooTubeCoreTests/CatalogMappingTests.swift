@@ -73,6 +73,7 @@ struct CatalogMappingTests {
     @Test func `channel uploads page marks Shorts so the channel can hide them`() throws {
         let json = JSON(parseJSON: """
         {
+          "header": { "c4TabbedHeaderRenderer": { "channelId": "UCaaaaaaaaaaaaaaaaaaaaaa" } },
           "contents": { "twoColumnBrowseResultsRenderer": { "tabs": [ { "tabRenderer": {
             "title": "Videos", "selected": true, "endpoint": { "commandMetadata": { "webCommandMetadata": { "url": "/@channel/videos" } }, "browseEndpoint": { "params": "params" } },
             "content": { "richGridRenderer": { "contents": [
