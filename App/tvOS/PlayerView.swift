@@ -82,9 +82,9 @@ struct PlayerView: UIViewControllerRepresentable {
             }
             if !session.subtitleTracks.isEmpty {
                 let icon = session.selectedSubtitle == nil ? "captions.bubble" : "captions.bubble.fill"
-                actions.append(UIAction(title: String(localized: "Subtitles"), image: UIImage(systemName: icon)) { [weak controller, session] _ in
+                actions.append(UIAction(title: String(localized: "Subtitles"), image: UIImage(systemName: icon)) { [weak self, weak controller, session] _ in
                     guard let controller else { return }
-                    presentSubtitlePicker(in: controller, session: session)
+                    self?.presentSubtitlePicker(in: controller, session: session)
                 })
             }
             controller.contextualActions = actions
@@ -93,7 +93,7 @@ struct PlayerView: UIViewControllerRepresentable {
         /// tvOS has no subtitle picker and doesn't support `UIAlertController`'s action sheet style.
         private func presentSubtitlePicker(in controller: AVPlayerViewController, session: PlayerSession) {
             var host: UIHostingController<SubtitlePicker>?
-            let dismiss = { [weak host] in host?.dismiss(animated: true) }
+            let dismiss: () -> Void = { [weak host] in _ = host?.dismiss(animated: true) }
             host = UIHostingController(rootView: SubtitlePicker(session: session, onDismiss: dismiss))
             guard let host else { return }
             host.modalPresentationStyle = .overFullScreen
