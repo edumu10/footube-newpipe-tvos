@@ -229,7 +229,7 @@ private struct BackupTransferPage: View {
                 Text("NewPipe Backup")
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Opening the link downloads your current subscriptions as subscriptions.json. To import, upload a subscriptions.json file to this address with an HTTP POST from your phone or Mac.")
+                    Text("The page that opens downloads your current subscriptions as subscriptions.json or imports a subscriptions.json file from that device.")
                     Text("The server stops when you leave this page or after 10 minutes. Only devices on your Wi-Fi can reach it.")
                 }
             }

@@ -62,6 +62,39 @@ struct SubscriptionBackupServerTests {
         #expect(notified?.skipped == 0)
     }
 
+    @Test func `GET on the page path returns the transfer page and POST there imports`() throws {
+        let store = SubscriptionStore(defaults: freshDefaults())
+        let path = BackupHTTP.pagePath(token: token)
+        let get = BackupHTTP.parse(request("GET", path), token: token, maxBody: SubscriptionBackup.maxBytes)
+        guard case let .request(getRequest) = get else { Issue.record("expected a GET request"); return }
+        let page = String(decoding: BackupHTTP.handle(getRequest, token: token, store: store), as: UTF8.self)
+        #expect(page.hasPrefix("HTTP/1.1 200 OK\r\n"))
+        #expect(page.contains("Content-Type: text/html; charset=utf-8\r\n"))
+        #expect(page.contains("Content-Security-Policy: default-src 'none'"))
+        #expect(page.contains("type=\"file\""))
+        #expect(!page.contains(token))
+
+        let body = try SubscriptionBackup.encode([Subscription(id: blender.id, name: "Blender", avatar: nil)])
+        let post = BackupHTTP.parse(request("POST", path, body: body), token: token, maxBody: SubscriptionBackup.maxBytes)
+        guard case let .request(postRequest) = post else { Issue.record("expected a POST request"); return }
+        #expect(String(decoding: BackupHTTP.handle(postRequest, token: token, store: store), as: UTF8.self).hasPrefix("HTTP/1.1 200 OK\r\n"))
+        #expect(store.channels().map(\.id) == [blender.id])
+    }
+
+    @Test func `the address appears once the listener is ready`() async throws {
+        let server = SubscriptionBackupServer(store: SubscriptionStore(defaults: freshDefaults()), token: token)
+        try server.start()
+        defer { server.stop() }
+        for _ in 0 ..< 100 where server.port == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let port = try #require(server.port)
+        let url = try #require(URL(string: "http://localhost:\(port)\(BackupHTTP.pagePath(token: token))"))
+        let (data, response) = try await URLSession.shared.data(from: url)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        #expect(String(decoding: data, as: UTF8.self).contains("<title>FooTube</title>"))
+    }
+
     @Test func `POST rejects bad JSON with 400 and unknown methods with 405`() {
         let store = SubscriptionStore(defaults: freshDefaults())
         let path = "/\(token)/subscriptions.json"
