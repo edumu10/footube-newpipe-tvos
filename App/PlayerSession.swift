@@ -5,9 +5,26 @@ import Observation
 import os
 import UIKit
 
+/// One selectable subtitle track of the current video. `AVMediaSelectionOption` is not Sendable;
+/// all access stays on the main actor through `PlayerSession`.
+struct SubtitleTrack: Identifiable {
+    let id: String
+    let displayName: String
+    let languageTag: String?
+    let option: AVMediaSelectionOption
+
+    init(option: AVMediaSelectionOption) {
+        self.option = option
+        displayName = option.displayName
+        languageTag = option.extendedLanguageTag ?? option.locale?.language.languageCode?.identifier
+        id = "\(languageTag ?? "und")|\(displayName)"
+    }
+}
+
 /// One playback: owns the player, applies SponsorBlock skips, resumes and records the watch
-/// position, loads the video's chapters (tvOS: chapter markers; iOS: `chapters` for the player's
-/// chapter list), proposes a related video at the end on tvOS ("Up next"), and logs playback metrics
+/// position, offers the video's subtitle tracks (off by default, remembering the chosen language),
+/// loads the video's chapters (tvOS: chapter markers; iOS: `chapters` for the player's chapter
+/// list), proposes a related video at the end on tvOS ("Up next"), and logs playback metrics
 /// (time to first frame, resolution, dropped frames).
 @MainActor
 @Observable
@@ -27,6 +44,14 @@ final class PlayerSession: Identifiable {
     private(set) var offeredSegment: SkipSegment?
     /// Brief message after an automatic skip.
     private(set) var notice: String?
+    /// Subtitle tracks available in this video's stream; empty when there are none.
+    private(set) var subtitleTracks: [SubtitleTrack] = []
+    /// ID of the selected subtitle track; nil means subtitles are off.
+    private(set) var selectedSubtitleID: String?
+
+    var selectedSubtitle: SubtitleTrack? {
+        subtitleTracks.first { $0.id == selectedSubtitleID }
+    }
     #if os(tvOS)
         /// Related video proposed when this one ends; nil until the watch page has loaded, or if none fits.
         private(set) var upNext: VideoSummary?
@@ -51,6 +76,8 @@ final class PlayerSession: Identifiable {
     private var detailsTask: Task<Void, Never>?
     private var timeObserver: Any?
     private var endObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var legibleGroup: AVMediaSelectionGroup?
+    @ObservationIgnored private var subtitleObservation: NSKeyValueObservation?
     /// Set once playback runs from the intended start, so the position at 0 before the resume
     /// seek never overwrites the saved one.
     private var tracksProgress = false
@@ -169,6 +196,8 @@ final class PlayerSession: Identifiable {
             NotificationCenter.default.removeObserver(endObserver)
         }
         endObserver = nil
+        subtitleObservation?.invalidate()
+        subtitleObservation = nil
         tracksProgress = false
         player.pause()
         log("stopped at \(presentationHeight)p, \(droppedFrames) dropped frames")
@@ -235,13 +264,21 @@ final class PlayerSession: Identifiable {
         player.play()
     }
 
-    /// Once the item is ready: turns subtitles off (the filtered master no longer auto-selects
-    /// them; this also overrides the system's automatic subtitle setting), then seeks to `resume`,
-    /// if any, and starts playback. A seek is only reliable once the item is ready.
+    /// Once the item is ready: applies the remembered subtitle language (off by default, overriding
+    /// the system's automatic subtitle setting), then seeks to `resume`, if any, and starts playback.
+    /// A seek is only reliable once the item is ready.
     private func prepare(resumingAt resume: Double?) async {
         guard let item = await readyItem() else { return }
         if let legible = try? await source.asset.loadMediaSelectionGroup(for: .legible) {
-            item.select(nil, in: legible)
+            legibleGroup = legible
+            let tracks = Self.subtitleTracks(in: legible)
+            subtitleTracks = tracks
+            let preferred = UserDefaults.standard.string(forKey: DevicePreference.subtitleLanguage)
+            let chosen = preferred.flatMap { tag in tracks.first { $0.languageTag == tag } }
+            item.select(chosen?.option, in: legible)
+            selectedSubtitleID = chosen?.id
+            observeSubtitleSelection(on: item)
+            log("subtitles: \(chosen?.displayName ?? "off") (\(tracks.count) tracks)")
         }
         if let audible = try? await source.asset.loadMediaSelectionGroup(for: .audible) {
             let audio = item.currentMediaSelection.selectedMediaOption(in: audible)?.displayName ?? "none"
@@ -257,6 +294,57 @@ final class PlayerSession: Identifiable {
         log("resuming at \(resume) s, seek finished: \(finished)")
         guard !Task.isCancelled else { return }
         beginPlayback()
+    }
+
+    /// Subtitle and closed-caption renditions of the stream, with the device's language first.
+    private static func subtitleTracks(in group: AVMediaSelectionGroup) -> [SubtitleTrack] {
+        let tracks = group.options
+            .filter { $0.mediaType == .subtitle || $0.mediaType == .closedCaption }
+            .map(SubtitleTrack.init(option:))
+        let preferred = Locale.current.language.languageCode?.identifier
+        func matchesPreferred(_ tag: String?) -> Bool {
+            guard let preferred, let tag else { return false }
+            return tag == preferred || tag.hasPrefix("\(preferred)-")
+        }
+        return tracks.sorted { lhs, rhs in
+            let left = matchesPreferred(lhs.languageTag)
+            let right = matchesPreferred(rhs.languageTag)
+            return left == right
+                ? lhs.displayName.localizedCompare(rhs.displayName) == .orderedAscending
+                : left
+        }
+    }
+
+    /// Keeps the UI and the remembered language in sync when AVKit's own subtitle button is used.
+    private func observeSubtitleSelection(on item: AVPlayerItem) {
+        subtitleObservation = item.observe(\.currentMediaSelection, options: [.initial, .new]) { [weak self] item, _ in
+            MainActor.assumeIsolated { self?.subtitleSelectionChanged(on: item) }
+        }
+    }
+
+    private func subtitleSelectionChanged(on item: AVPlayerItem) {
+        guard let legibleGroup, let chosen = item.currentMediaSelection.selectedMediaOption(in: legibleGroup) else {
+            selectedSubtitleID = nil
+            return
+        }
+        guard let track = subtitleTracks.first(where: { $0.option === chosen }) else { return }
+        selectedSubtitleID = track.id
+        if let tag = track.languageTag {
+            UserDefaults.standard.set(tag, forKey: DevicePreference.subtitleLanguage)
+        }
+    }
+
+    /// Chooses a subtitle track, or nil for Off, and remembers the language for the next video.
+    func selectSubtitle(_ track: SubtitleTrack?) {
+        guard let item = player.currentItem, let legibleGroup else { return }
+        item.select(track?.option, in: legibleGroup)
+        selectedSubtitleID = track?.id
+        if let tag = track?.languageTag {
+            UserDefaults.standard.set(tag, forKey: DevicePreference.subtitleLanguage)
+        } else {
+            UserDefaults.standard.removeObject(forKey: DevicePreference.subtitleLanguage)
+        }
+        log("subtitles: \(track?.displayName ?? "off")")
     }
 
     /// The current item once it is ready to play; nil if it failed or the task was cancelled.

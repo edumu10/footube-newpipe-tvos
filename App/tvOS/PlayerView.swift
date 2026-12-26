@@ -3,8 +3,8 @@ import FooTubeCore
 import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
-/// SponsorBlock skip buttons use its `contextualActions` (the "Skip Intro"-style button); chapters
-/// are the item's navigation markers; "Up next" is the system content proposal at the end.
+/// SponsorBlock skip buttons and the subtitle picker use its `contextualActions`; chapters are the
+/// item's navigation markers; "Up next" is the system content proposal at the end.
 struct PlayerView: UIViewControllerRepresentable {
     let session: PlayerSession
     /// The user (or the countdown) accepted the Up next proposal.
@@ -22,7 +22,7 @@ struct PlayerView: UIViewControllerRepresentable {
         controller.view.accessibilityIdentifier = "player" // UI tests
         controller.delegate = context.coordinator
         context.coordinator.observe(controller)
-        context.coordinator.trackOffer(in: controller)
+        context.coordinator.trackActions(in: controller)
         session.start()
         return controller
     }
@@ -40,7 +40,6 @@ struct PlayerView: UIViewControllerRepresentable {
         private let onPlayNext: (VideoSummary) -> Void
         private let onClose: () -> Void
         private var observation: NSKeyValueObservation?
-        private var shownOffer: SkipSegment?
         /// The proposal is answered once (the countdown and a button press can race).
         private var answeredProposal = false
 
@@ -60,22 +59,46 @@ struct PlayerView: UIViewControllerRepresentable {
             }
         }
 
-        /// Mirrors `session.offeredSegment` into the controller's contextual actions. Re-registers
-        /// observation after every change (Observation's `onChange` fires once).
-        func trackOffer(in controller: AVPlayerViewController) {
-            let offer = withObservationTracking {
-                session.offeredSegment
+        /// Mirrors `session.offeredSegment` and the subtitle state into the controller's contextual
+        /// actions. Re-registers observation after every change (Observation's `onChange` fires once).
+        func trackActions(in controller: AVPlayerViewController) {
+            withObservationTracking {
+                _ = (session.offeredSegment, session.subtitleTracks.count, session.selectedSubtitleID)
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
-                    self?.trackOffer(in: controller)
+                    self?.updateActions(in: controller)
                 }
             }
-            guard offer != shownOffer else { return }
-            shownOffer = offer
-            controller.contextualActions = offer.map { segment in
-                [UIAction(title: String(localized: "Skip \(segment.category.localizedName)")) { [session] _ in session.skipOffered() }]
-            } ?? []
+            updateActions(in: controller)
+        }
+
+        private func updateActions(in controller: AVPlayerViewController) {
+            var actions: [UIAction] = []
+            if let segment = session.offeredSegment {
+                actions.append(UIAction(title: String(localized: "Skip \(segment.category.localizedName)")) { [session] _ in
+                    session.skipOffered()
+                })
+            }
+            if !session.subtitleTracks.isEmpty {
+                let icon = session.selectedSubtitle == nil ? "captions.bubble" : "captions.bubble.fill"
+                actions.append(UIAction(title: String(localized: "Subtitles"), image: UIImage(systemName: icon)) { [weak controller, session] _ in
+                    guard let controller else { return }
+                    presentSubtitlePicker(in: controller, session: session)
+                })
+            }
+            controller.contextualActions = actions
+        }
+
+        /// tvOS has no subtitle picker and doesn't support `UIAlertController`'s action sheet style.
+        private func presentSubtitlePicker(in controller: AVPlayerViewController, session: PlayerSession) {
+            var host: UIHostingController<SubtitlePicker>?
+            let dismiss = { [weak host] in host?.dismiss(animated: true) }
+            host = UIHostingController(rootView: SubtitlePicker(session: session, onDismiss: dismiss))
+            guard let host else { return }
+            host.modalPresentationStyle = .overFullScreen
+            host.view.backgroundColor = UIColor.black.withAlphaComponent(0.8)
+            controller.present(host, animated: true)
         }
 
         func playerViewController(_ controller: AVPlayerViewController, shouldPresent _: AVContentProposal) -> Bool {
@@ -95,6 +118,48 @@ struct PlayerView: UIViewControllerRepresentable {
             guard !answeredProposal else { return }
             answeredProposal = true
             onClose()
+        }
+    }
+}
+
+/// Full-screen subtitle picker over the player, with the device's language first.
+private struct SubtitlePicker: View {
+    let session: PlayerSession
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            Text("Subtitles").font(.title)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    subtitleRow("Off", isSelected: session.selectedSubtitle == nil) {
+                        session.selectSubtitle(nil)
+                    }
+                    ForEach(session.subtitleTracks) { track in
+                        subtitleRow(track.displayName, isSelected: session.selectedSubtitle?.id == track.id) {
+                            session.selectSubtitle(track)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button("Done", action: onDismiss)
+        }
+        .padding(80)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func subtitleRow(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            onDismiss()
+        } label: {
+            HStack(spacing: 20) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? .white : .secondary)
+                Text(title)
+            }
+            .padding(.vertical, 8)
         }
     }
 }

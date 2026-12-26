@@ -21,6 +21,54 @@ public struct VideoSummary: Identifiable, Codable, Hashable, Sendable {
     public let viewCount: String?
     public let published: String?
     public let thumbnail: URL?
+    /// True when the channel tab linked this upload as a Short (`/shorts/…` or a Shorts lockup).
+    public let isShort: Bool
+
+    public init(
+        id: VideoID,
+        title: String,
+        channel: ChannelRef?,
+        duration: String?,
+        viewCount: String?,
+        published: String?,
+        thumbnail: URL?,
+        isShort: Bool = false,
+    ) {
+        self.id = id
+        self.title = title
+        self.channel = channel
+        self.duration = duration
+        self.viewCount = viewCount
+        self.published = published
+        self.thumbnail = thumbnail
+        self.isShort = isShort
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, channel, duration, viewCount, published, thumbnail, isShort
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(VideoID.self, forKey: .id)
+        title = try values.decode(String.self, forKey: .title)
+        channel = try values.decodeIfPresent(ChannelRef.self, forKey: .channel)
+        duration = try values.decodeIfPresent(String.self, forKey: .duration)
+        viewCount = try values.decodeIfPresent(String.self, forKey: .viewCount)
+        published = try values.decodeIfPresent(String.self, forKey: .published)
+        thumbnail = try values.decodeIfPresent(URL.self, forKey: .thumbnail)
+        isShort = try values.decodeIfPresent(Bool.self, forKey: .isShort) ?? false
+    }
+
+    /// A published full-length video: not a Short, live stream or upcoming premiere.
+    public var isFullVideo: Bool {
+        guard !isShort, let duration else { return false }
+        let lower = duration.lowercased()
+        guard !lower.contains("live"), !lower.contains("premiere"), !lower.contains("shorts") else { return false }
+        let parts = lower.split(separator: ":").compactMap { Int($0) }
+        guard (2 ... 3).contains(parts.count), parts.allSatisfy({ $0 >= 0 }) else { return false }
+        return parts[0] < 60 || parts.count == 3
+    }
 }
 
 public extension Array where Element: Identifiable {
@@ -184,7 +232,7 @@ public struct InnerTubeCatalog: Catalog {
                 subscriberCount: header.subscriberCount,
                 videoCount: Self.nonEmpty(header.videoCount),
                 description: Self.nonEmpty(header.shortDescription),
-                videos: withOriginalTitles(Self.page(uploads.videos, token: uploads.continuation, visitorData: nil, channel: ref)),
+                videos: withOriginalTitles(Self.page(uploads.videos, token: uploads.continuation, visitorData: nil, channel: ref, shortIDs: uploads.shortIDs)),
             )
         } catch {
             logger.error("channel \(id, privacy: .private(mask: .hash)) failed: \(error.localizedDescription, privacy: .public)")
@@ -196,7 +244,7 @@ public struct InnerTubeCatalog: Catalog {
         do {
             let response = try await ChannelVideosResponse.Continuation
                 .sendThrowingRequest(youtubeModel: Self.model(), data: [.continuation: cursor.token])
-            return await withOriginalTitles(Self.page(response.videos, token: response.continuation, visitorData: nil, channel: cursor.channel))
+            return await withOriginalTitles(Self.page(response.videos, token: response.continuation, visitorData: nil, channel: cursor.channel, shortIDs: response.shortIDs))
         } catch {
             logger.error("channel continuation failed: \(error.localizedDescription, privacy: .public)")
             throw .requestFailed(error.localizedDescription)
@@ -267,9 +315,10 @@ public struct InnerTubeCatalog: Catalog {
         token: String?,
         visitorData: String?,
         channel: ChannelRef? = nil,
+        shortIDs: Set<String> = [],
     ) -> ResultsPage {
         ResultsPage(
-            items: results.compactMap { ($0 as? YTVideo).flatMap { summary($0, channel: channel) } },
+            items: results.compactMap { ($0 as? YTVideo).flatMap { summary($0, channel: channel, isShort: shortIDs.contains($0.videoId)) } },
             channels: [].appendingUnique(results.compactMap { ($0 as? YTChannel).flatMap { channelSummary($0) } }),
             next: token.map { PageCursor(token: $0, visitorData: visitorData, channel: channel) },
         )
@@ -277,7 +326,7 @@ public struct InnerTubeCatalog: Catalog {
 
     /// `channel` fills in the channel when the result has none (channel tabs and their continuations).
     /// Members-only videos are dropped: they don't play without a member's Google login.
-    static func summary(_ video: YTVideo, channel: ChannelRef? = nil) -> VideoSummary? {
+    static func summary(_ video: YTVideo, channel: ChannelRef? = nil, isShort: Bool = false) -> VideoSummary? {
         guard video.memberOnly != true, let id = VideoID(video.videoId) else { return nil }
         return VideoSummary(
             id: id,
@@ -287,6 +336,7 @@ public struct InnerTubeCatalog: Catalog {
             viewCount: video.viewCount,
             published: video.timePosted,
             thumbnail: preferredThumbnail(video.thumbnails, width: preferredThumbnailWidth),
+            isShort: isShort,
         )
     }
 
@@ -331,6 +381,7 @@ struct ChannelVideosResponse: YouTubeResponse {
     var name: String?
     var videos: [YTVideo] = []
     var continuation: String?
+    var shortIDs: Set<String> = []
 
     static func decodeJSON(json: JSON) -> ChannelVideosResponse {
         let channel = ChannelInfosResponse.decodeJSON(json: json)
@@ -339,6 +390,7 @@ struct ChannelVideosResponse: YouTubeResponse {
             name: channel.name,
             videos: markingMembersOnly(tab?.items ?? [], in: json),
             continuation: channel.channelContentContinuationStore[.videos] ?? nil,
+            shortIDs: shortVideoIDs(in: json),
         )
     }
 
@@ -354,12 +406,14 @@ struct ChannelVideosResponse: YouTubeResponse {
 
         var videos: [YTVideo] = []
         var continuation: String?
+        var shortIDs: Set<String> = []
 
         static func decodeJSON(json: JSON) -> Continuation {
             let page = ChannelInfosResponse.Videos.decodeContinuation(json: json)
             return Continuation(
                 videos: markingMembersOnly(page.contents?.items ?? [], in: json),
                 continuation: page.newContinuationToken,
+                shortIDs: shortVideoIDs(in: json),
             )
         }
     }
@@ -377,16 +431,36 @@ struct ChannelVideosResponse: YouTubeResponse {
 
     /// IDs of the lockups in a channel tab (first page or continuation) that carry a "Members only" badge.
     private static func membersOnlyVideoIDs(in json: JSON) -> Set<String> {
+        Set(lockups(in: json).compactMap { lockup -> String? in
+            let rows = lockup["metadata", "lockupMetadataViewModel", "metadata", "contentMetadataViewModel", "metadataRows"].arrayValue
+            let badges = rows.flatMap { $0["badges"].arrayValue }
+            return badges.contains { $0["badgeViewModel", "badgeStyle"].string == "BADGE_MEMBERS_ONLY" } ? lockup["contentId"].string : nil
+        })
+    }
+
+    /// IDs of lockups in a channel tab (or its continuation) that link to Shorts. YouTube marks them
+    /// with `/shorts/…`, a `reelWatchEndpoint`, a Shorts content type or a Shorts duration badge.
+    private static func shortVideoIDs(in json: JSON) -> Set<String> {
+        Set(lockups(in: json).compactMap { lockup -> String? in
+            let command = lockup["rendererContext", "commandContext", "onTap", "innertubeCommand"]
+            let url = command["commandMetadata", "webCommandMetadata", "url"].string?.lowercased() ?? ""
+            let badgeTexts = lockup["contentImage", "thumbnailViewModel", "overlays"].arrayValue
+                .flatMap { $0["thumbnailBottomOverlayViewModel", "badges"].arrayValue }
+                .flatMap { $0["thumbnailBadgeViewModel", "text"].string?.lowercased() ?? "" }
+            let isShort = url.contains("/shorts/")
+                || command["reelWatchEndpoint"].exists()
+                || lockup["contentType"].string == "LOCKUP_CONTENT_TYPE_SHORTS"
+                || badgeTexts.contains { $0.contains("shorts") || $0.contains("kurzvideo") }
+            return isShort ? lockup["contentId"].string : nil
+        })
+    }
+
+    /// Video lockups of the "Videos" tab (first page or continuation).
+    private static func lockups(in json: JSON) -> [JSON] {
         let tabItems = json["contents", "twoColumnBrowseResultsRenderer", "tabs"].arrayValue
             .flatMap { $0["tabRenderer", "content", "richGridRenderer", "contents"].arrayValue }
         let continuationItems = json["onResponseReceivedActions"].arrayValue
             .flatMap { $0["appendContinuationItemsAction", "continuationItems"].arrayValue }
-        let ids = (tabItems + continuationItems).compactMap { item -> String? in
-            let lockup = item["richItemRenderer", "content", "lockupViewModel"]
-            let rows = lockup["metadata", "lockupMetadataViewModel", "metadata", "contentMetadataViewModel", "metadataRows"].arrayValue
-            let badges = rows.flatMap { $0["badges"].arrayValue }
-            return badges.contains { $0["badgeViewModel", "badgeStyle"].string == "BADGE_MEMBERS_ONLY" } ? lockup["contentId"].string : nil
-        }
-        return Set(ids)
+        return (tabItems + continuationItems).map { $0["richItemRenderer", "content", "lockupViewModel"] }
     }
 }

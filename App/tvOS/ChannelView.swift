@@ -4,11 +4,16 @@ import SwiftUI
 /// Channel header and its uploads, newest first, with paging.
 struct ChannelView: View {
     @State private var model: ChannelModel
+    @AppStorage(DevicePreference.fullVideosOnlyInChannel) private var fullVideosOnly = true
 
     @Environment(SubscriptionsModel.self) private var subscriptions
 
     init(catalog: any Catalog, channel: ChannelRef) {
         _model = State(initialValue: ChannelModel(catalog: catalog, channel: channel))
+    }
+
+    private var shownVideos: [VideoSummary] {
+        fullVideosOnly ? model.videos.filter(\.isFullVideo) : model.videos
     }
 
     var body: some View {
@@ -22,7 +27,7 @@ struct ChannelView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
                 // All uploads belong to this channel, so no "Open channel" menu here.
-                VideoGrid(videos: model.videos, onReachEnd: model.loadMore)
+                VideoGrid(videos: shownVideos, onReachEnd: model.loadMore)
                 if model.isLoadingMore {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -57,6 +62,13 @@ struct ChannelView: View {
                     subscriptions.toggle(model.page?.channel ?? model.channel, avatar: model.page?.avatar)
                 }
                 .disabled(model.page == nil) // wait for the real name and avatar
+                Button {
+                    fullVideosOnly.toggle()
+                } label: {
+                    LabeledContent("Full Videos Only") {
+                        Text(fullVideosOnly ? "On" : "Off")
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

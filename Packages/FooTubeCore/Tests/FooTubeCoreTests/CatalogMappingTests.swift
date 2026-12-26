@@ -53,6 +53,59 @@ struct CatalogMappingTests {
         #expect(InnerTubeCatalog.summary(YTVideo(videoId: "r1jOsar2zV4", memberOnly: false)) != nil)
     }
 
+    @Test func `full videos are published videos with a finite length, not Shorts or live streams`() throws {
+        let regular = try #require(InnerTubeCatalog.summary(YTVideo(videoId: "aaaaaaaaaaa", timeLength: "27:35")))
+        let long = try #require(InnerTubeCatalog.summary(YTVideo(videoId: "bbbbbbbbbbb", timeLength: "1:02:03")))
+        #expect(regular.isFullVideo)
+        #expect(long.isFullVideo)
+        #expect(try #require(InnerTubeCatalog.summary(YTVideo(videoId: "ccccccccccc", timeLength: "27:35"), isShort: true)).isFullVideo == false)
+        #expect(try #require(InnerTubeCatalog.summary(YTVideo(videoId: "ddddddddddd", timeLength: "live"))).isFullVideo == false)
+        #expect(try #require(InnerTubeCatalog.summary(YTVideo(videoId: "eeeeeeeeeee", timeLength: "Shorts"))).isFullVideo == false)
+        #expect(try #require(InnerTubeCatalog.summary(YTVideo(videoId: "fffffffffff"))).isFullVideo == false)
+    }
+
+    @Test func `old cached video summaries decode without the Shorts flag`() throws {
+        let json = Data(#"{"id":"aaaaaaaaaaa","title":"Video"}"#.utf8)
+        #expect(try JSONDecoder().decode(VideoSummary.self, from: json).isShort == false)
+    }
+
+    /// A channel "Videos" tab can mix in Shorts; their lockups link to `/shorts/…` instead of `/watch?v=…`.
+    @Test func `channel uploads page marks Shorts so the channel can hide them`() throws {
+        let json = JSON(parseJSON: """
+        {
+          "contents": { "twoColumnBrowseResultsRenderer": { "tabs": [ { "tabRenderer": {
+            "title": "Videos",
+            "content": { "richGridRenderer": { "contents": [
+              { "richItemRenderer": { "content": { "lockupViewModel": {
+                "contentId": "aaaaaaaaaaa", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                "contentImage": { "thumbnailViewModel": { "overlays": [
+                  { "thumbnailBottomOverlayViewModel": { "badges": [ { "thumbnailBadgeViewModel": { "text": "27:35" } } ] } }
+                ] } },
+                "rendererContext": { "commandContext": { "onTap": { "innertubeCommand": {
+                  "commandMetadata": { "webCommandMetadata": { "url": "/watch?v=aaaaaaaaaaa" } }
+                } } } }
+              } } } },
+              { "richItemRenderer": { "content": { "lockupViewModel": {
+                "contentId": "bbbbbbbbbbb", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                "contentImage": { "thumbnailViewModel": { "overlays": [
+                  { "thumbnailBottomOverlayViewModel": { "badges": [ { "thumbnailBadgeViewModel": { "text": "2:45" } } ] } }
+                ] } },
+                "rendererContext": { "commandContext": { "onTap": { "innertubeCommand": {
+                  "commandMetadata": { "webCommandMetadata": { "url": "/shorts/bbbbbbbbbbb" } }
+                } } } }
+              } } } }
+            ] } }
+          } } ] } }
+        }
+        """)
+        let response = ChannelVideosResponse.decodeJSON(json: json)
+        #expect(response.shortIDs == ["bbbbbbbbbbb"])
+        let page = InnerTubeCatalog.page(response.videos, token: nil, visitorData: nil, shortIDs: response.shortIDs)
+        #expect(page.items.map(\.id.rawValue) == ["aaaaaaaaaaa", "bbbbbbbbbbb"])
+        #expect(page.items.map(\.isShort) == [false, true])
+        #expect(page.items.map(\.isFullVideo) == [true, false])
+    }
+
     private func fixture(_ name: String) throws -> JSON {
         let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
         return try JSON(data: Data(contentsOf: url))

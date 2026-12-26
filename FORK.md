@@ -12,6 +12,15 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
   - Textos nuevos en `App/Localizable.xcstrings` (inglés + alemán, como el resto del proyecto).
+- **Función añadida: selector de subtítulos en el reproductor**
+   - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
+   - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
+   - `App/tvOS/PlayerView.swift` añade la acción *Subtitles* en el menú contextual con un selector a pantalla completa (tvOS no admite `UIAlertController` con estilo `.actionSheet`); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
+   - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
+- **Función añadida: canales solo con vídeos completos (sin Shorts)**
+   - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.
+   - `App/tvOS/ChannelView.swift` y `App/iOS/ChannelView.swift` filtran por defecto y ofrecen el interruptor *Full Videos Only* (`DevicePreference.fullVideosOnlyInChannel`).
+   - Tests offline en `Packages/FooTubeCore/Tests/FooTubeCoreTests/CatalogMappingTests.swift`.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 
 ## Cómo usar la importación/exportación
@@ -23,7 +32,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 ## Qué incluye / qué falta frente a NewPipe
 
-Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones.
+Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones, selector de subtítulos y filtro de vídeos completos (sin Shorts) en los canales.
 
 Diferencias principales con NewPipe: no hay descargas locales de vídeo/audio (tvOS puede purgar archivos de la app), no hay interfaz en español (los textos están en inglés y alemán en `App/Localizable.xcstrings`; los nuevos textos siguen esa convención) y está limitado a H.264 ≤ 1080p / AAC para funcionar también en Apple TV HD (A8).
 

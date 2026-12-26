@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// SwiftUI over the full-screen player. AVKit on iOS has no contextual actions (Skip button) and no
-/// chapter markers, so FooTube adds its own: the skip notice between video and controls, and a Skip
-/// button and a Chapters button at the top trailing edge, below AVKit's top row of controls (its
+/// chapter markers, so FooTube adds its own: the skip notice between video and controls, and Skip,
+/// Chapters and Subtitles buttons at the top trailing edge, below AVKit's top row of controls (its
 /// bottom edge holds the transport bar and the playback speed, More and subtitle buttons).
 enum PlayerOverlay {
     @MainActor
@@ -111,18 +111,26 @@ private struct SkipNotice: View {
     }
 }
 
-/// Skip button for an offered segment and the Chapters button.
+/// Skip button for an offered segment, and the Chapters and Subtitles buttons.
 private struct PlayerActions: View {
     let session: PlayerSession
     let chrome: PlayerChrome
 
     @State private var showsChapters = false
+    @State private var showsSubtitles = false
 
     var body: some View {
         HStack(spacing: 12) {
             if chrome.isVisible, !session.chapters.isEmpty {
                 Button("Chapters", systemImage: "list.bullet") {
                     showsChapters = true
+                }
+                .transition(.opacity)
+            }
+            if chrome.isVisible, !session.subtitleTracks.isEmpty {
+                let icon = session.selectedSubtitle == nil ? "captions.bubble" : "captions.bubble.fill"
+                Button("Subtitles", systemImage: icon) {
+                    showsSubtitles = true
                 }
                 .transition(.opacity)
             }
@@ -143,6 +151,58 @@ private struct PlayerActions: View {
             ChapterList(session: session)
                 .presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $showsSubtitles) {
+            SubtitleList(session: session)
+                .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// The video's subtitle tracks plus Off; choosing one applies it and remembers the language.
+private struct SubtitleList: View {
+    let session: PlayerSession
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                subtitleRow("Off", isSelected: session.selectedSubtitle == nil) {
+                    session.selectSubtitle(nil)
+                }
+                ForEach(session.subtitleTracks) { track in
+                    subtitleRow(track.displayName, isSelected: session.selectedSubtitle?.id == track.id) {
+                        session.selectSubtitle(track)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle("Subtitles")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func subtitleRow(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            dismiss()
+        } label: {
+            HStack {
+                Text(title)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

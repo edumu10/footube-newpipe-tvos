@@ -521,6 +521,16 @@
         }
       }
     },
+    "Full Videos Only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur vollständige Videos"
+          }
+        }
+      }
+    },
     "Hide Watched Videos": {
       "localizations": {
         "de": {
@@ -1157,6 +1167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abos, „Später ansehen“, Verlauf und SponsorBlock-Einstellungen werden mit dem eigenen Server deines Haushalts synchronisiert, %@. Sonst geht nichts irgendwohin."
+          }
+        }
+      }
+    },
+    "Subtitles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel"
           }
         }
       }
