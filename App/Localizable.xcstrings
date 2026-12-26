@@ -8,6 +8,12 @@
             "state": "translated",
             "value": "%@ übersprungen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: omitido"
+          }
         }
       }
     },
@@ -17,6 +23,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ gesehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ visto"
           }
         }
       }
@@ -58,6 +70,30 @@
               }
             }
           }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld vídeo"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld de vídeos"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld vídeos"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -67,6 +103,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Während der Abschnitt läuft, erscheint im Player eine Taste zum Überspringen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparece un botón Omitir en el reproductor mientras dura el segmento."
           }
         }
       }
@@ -78,6 +120,12 @@
             "state": "translated",
             "value": "Eine kurze Erinnerung mitten im Video, zu liken, zu abonnieren oder zu folgen."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un breve recordatorio en mitad del vídeo para dar a «Me gusta», suscribirse o seguir."
+          }
         }
       }
     },
@@ -87,6 +135,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Info"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Información"
           }
         }
       }
@@ -98,6 +152,12 @@
             "state": "translated",
             "value": "Zu „Später ansehen“ hinzufügen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a Ver más tarde"
+          }
         }
       }
     },
@@ -107,6 +167,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos"
           }
         }
       }
@@ -118,6 +184,12 @@
             "state": "translated",
             "value": "Ein Abschnitt ohne eigentlichen Inhalt: eine Pause, ein Standbild oder eine wiederholte Animation."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un intervalo sin contenido real: una pausa, una imagen fija o una animación repetida."
+          }
         }
       }
     },
@@ -127,6 +199,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein anderes Apple TV hat Daten in einem neueren Format gespeichert. Installiere hier das aktuelle FooTube; bis dahin werden diese Daten nicht synchronisiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro Apple TV ha guardado datos en un formato más nuevo. Instala aquí la versión actual de FooTube; hasta entonces, esos datos no se sincronizan."
           }
         }
       }
@@ -138,6 +216,12 @@
             "state": "translated",
             "value": "Ein anderes Gerät hat Daten in einem neueren Format gespeichert. Installiere hier das aktuelle FooTube; bis dahin werden diese Daten nicht synchronisiert."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro dispositivo ha guardado datos en un formato más nuevo. Instala aquí la versión actual de FooTube; hasta entonces, esos datos no se sincronizan."
+          }
         }
       }
     },
@@ -147,6 +231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standardmäßig werden Sponsor-Abschnitte automatisch übersprungen, alle anderen Kategorien zeigen eine Taste zum Überspringen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De forma predeterminada, los segmentos de patrocinio se omiten automáticamente y las demás categorías muestran un botón Omitir."
           }
         }
       }
@@ -158,6 +248,12 @@
             "state": "translated",
             "value": "Dieses Video kann nicht abgespielt werden: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede reproducir este vídeo: %@"
+          }
         }
       }
     },
@@ -167,6 +263,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Server ändern …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar servidor…"
           }
         }
       }
@@ -178,6 +280,12 @@
             "state": "translated",
             "value": "Kanal"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal"
+          }
         }
       }
     },
@@ -187,6 +295,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kanäle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canales"
           }
         }
       }
@@ -198,6 +312,12 @@
             "state": "translated",
             "value": "Kapitel"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulos"
+          }
         }
       }
     },
@@ -207,6 +327,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verlauf löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar historial"
           }
         }
       }
@@ -218,6 +344,12 @@
             "state": "translated",
             "value": "„Später ansehen“ leeren"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaciar Ver más tarde"
+          }
         }
       }
     },
@@ -227,6 +359,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "„Später ansehen“ leeren?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Vaciar Ver más tarde?"
           }
         }
       }
@@ -238,6 +376,12 @@
             "state": "translated",
             "value": "Verlauf löschen?"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar el historial?"
+          }
         }
       }
     },
@@ -247,6 +391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernt alle gespeicherten Videos aus „Später ansehen“. Verlauf und Abos bleiben erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitan todos los vídeos guardados en Ver más tarde. El historial y las suscripciones se conservan."
           }
         }
       }
@@ -258,6 +408,12 @@
             "state": "translated",
             "value": "Entfernt alle Videos aus dem Verlauf, samt Wiedergabeposition und Gesehen-Markierung. Abos und „Später ansehen“ bleiben erhalten."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitan todos los vídeos del historial, junto con su punto de reproducción y su marca de visto. Las suscripciones y Ver más tarde se conservan."
+          }
         }
       }
     },
@@ -267,6 +423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernt die Videos samt Wiedergabeposition und Gesehen-Markierung. Abos bleiben erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitan los vídeos, junto con su punto de reproducción y su marca de visto. Las suscripciones se conservan."
           }
         }
       }
@@ -278,6 +440,12 @@
             "state": "translated",
             "value": "Entfernt die Videos samt Wiedergabeposition und Gesehen-Markierung. Die Synchronisierung ist an: Sie werden auf jedem Gerät des Haushalts gelöscht."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitan los vídeos, junto con su punto de reproducción y su marca de visto. La sincronización está activada: se borran en todos los dispositivos de la casa."
+          }
         }
       }
     },
@@ -287,6 +455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausschnitte, die zeigen, was in diesem Video oder in anderen Videos einer Reihe noch kommt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragmentos que adelantan lo que viene en este vídeo o en otros de la misma serie."
           }
         }
       }
@@ -298,6 +472,12 @@
             "state": "translated",
             "value": "Schließen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
+          }
         }
       }
     },
@@ -307,6 +487,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
           }
         }
       }
@@ -318,6 +504,12 @@
             "state": "translated",
             "value": "Kopiere deine NewPipe-Datei subscriptions.json auf diese Apple TV oder exportiere die hier gespeicherten Kanäle im selben Format. Ohne Google-Konto und ohne Cloud-Dienst."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia tu subscriptions.json de NewPipe a este Apple TV o exporta los canales guardados aquí en el mismo formato. Sin cuenta de Google ni servicios en la nube."
+          }
         }
       }
     },
@@ -327,6 +519,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abonnements konnten nicht exportiert werden: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido exportar las suscripciones: %@"
           }
         }
       }
@@ -338,6 +536,12 @@
             "state": "translated",
             "value": "Abonnements konnten nicht importiert werden: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido importar las suscripciones: %@"
+          }
         }
       }
     },
@@ -347,6 +551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Laden von YouTube fehlgeschlagen: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido cargar desde YouTube: %@"
           }
         }
       }
@@ -358,6 +568,12 @@
             "state": "translated",
             "value": "Video konnte nicht geladen werden: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido cargar este vídeo: %@"
+          }
         }
       }
     },
@@ -367,6 +583,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Server ist nicht erreichbar. Prüfe die Adresse und die Verbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con el servidor. Comprueba la dirección y la conexión."
           }
         }
       }
@@ -378,6 +600,12 @@
             "state": "translated",
             "value": "Sync-Server nicht erreichbar. Versuche es später noch einmal."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con el servidor de sincronización. Inténtalo más tarde."
+          }
         }
       }
     },
@@ -387,6 +615,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Feed konnte nicht aktualisiert werden. Prüfe die Verbindung und versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido actualizar las novedades. Comprueba la conexión e inténtalo de nuevo."
           }
         }
       }
@@ -398,6 +632,12 @@
             "state": "translated",
             "value": "„Später ansehen“ konnte nicht gespeichert werden: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar Ver más tarde: %@"
+          }
         }
       }
     },
@@ -407,6 +647,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abo konnte nicht gespeichert werden: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido guardar la suscripción: %@"
           }
         }
       }
@@ -418,6 +664,12 @@
             "state": "translated",
             "value": "Lokaler Übertragungsserver konnte nicht gestartet werden: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido iniciar el servidor local de transferencia: %@"
+          }
         }
       }
     },
@@ -427,6 +679,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abspann und Endcards. Keine Schlussworte, die noch Inhalt haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créditos y pantallas finales. No incluye conclusiones que aún aporten información."
           }
         }
       }
@@ -438,6 +696,12 @@
             "state": "translated",
             "value": "Fertig"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho"
+          }
         }
       }
     },
@@ -447,6 +711,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gib die Adresse des Servers mit https:// ein (http:// nur für localhost)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la dirección del servidor empezando por https:// (http:// solo para localhost)."
           }
         }
       }
@@ -458,6 +728,12 @@
             "state": "translated",
             "value": "Läuft ab"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caduca"
+          }
         }
       }
     },
@@ -467,6 +743,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abonnements exportieren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar suscripciones…"
           }
         }
       }
@@ -478,6 +760,12 @@
             "state": "translated",
             "value": "Füllmaterial"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relleno"
+          }
         }
       }
     },
@@ -487,6 +775,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finde Videos und Kanäle. Öffne einen Kanal, um ihn zu abonnieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca vídeos y canales. Abre un canal para suscribirte."
           }
         }
       }
@@ -498,6 +792,12 @@
             "state": "translated",
             "value": "Findet die Videostreams auf diesem Apple TV. github.com/alexeichhorn/YouTubeKit, MIT-Lizenz."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentra las fuentes de vídeo en este Apple TV. github.com/alexeichhorn/YouTubeKit, licencia MIT."
+          }
         }
       }
     },
@@ -507,6 +807,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Findet die Videostreams auf diesem Gerät. github.com/alexeichhorn/YouTubeKit, MIT-Lizenz."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentra las fuentes de vídeo en este dispositivo. github.com/alexeichhorn/YouTubeKit, licencia MIT."
           }
         }
       }
@@ -518,6 +824,12 @@
             "state": "translated",
             "value": "FooTube kann diesen Link nicht öffnen."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FooTube no puede abrir este enlace."
+          }
         }
       }
     },
@@ -527,6 +839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur vollständige Videos"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo vídeos completos"
           }
         }
       }
@@ -538,6 +856,12 @@
             "state": "translated",
             "value": "Gesehene Videos ausblenden"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar vídeos vistos"
+          }
         }
       }
     },
@@ -547,6 +871,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verlauf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial"
           }
         }
       }
@@ -558,6 +888,12 @@
             "state": "translated",
             "value": "Abonnements importieren / exportieren"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar o exportar suscripciones"
+          }
         }
       }
     },
@@ -567,6 +903,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abonnements importieren…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar suscripciones…"
           }
         }
       }
@@ -578,6 +920,12 @@
             "state": "translated",
             "value": "Import und Export verwenden das NewPipe-Format subscriptions.json. Ohne Google-Konto."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La importación y la exportación usan el formato subscriptions.json de NewPipe. Sin cuenta de Google."
+          }
         }
       }
     },
@@ -587,6 +935,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Abonnements importiert (%lld übersprungen)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripciones importadas: %lld (omitidas: %lld)."
           }
         }
       }
@@ -598,6 +952,12 @@
             "state": "translated",
             "value": "Nur in Musikvideos: Teile, die nicht zum Song gehören."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en vídeos musicales: partes que no son la canción."
+          }
         }
       }
     },
@@ -607,6 +967,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interaktionserinnerung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordatorio de interacción"
           }
         }
       }
@@ -618,6 +984,12 @@
             "state": "translated",
             "value": "Intro"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introducción"
+          }
         }
       }
     },
@@ -627,6 +999,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktuellen Server behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el servidor actual"
           }
         }
       }
@@ -638,6 +1016,12 @@
             "state": "translated",
             "value": "Neueste"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novedades"
+          }
         }
       }
     },
@@ -647,6 +1031,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video wird geladen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando vídeo…"
           }
         }
       }
@@ -658,6 +1048,12 @@
             "state": "translated",
             "value": "„%@“ wird geladen …"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando «%@»…"
+          }
         }
       }
     },
@@ -667,6 +1063,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "NewPipe-Sicherung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de NewPipe"
           }
         }
       }
@@ -678,6 +1080,12 @@
             "state": "translated",
             "value": "Kein Verlauf"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin historial"
+          }
         }
       }
     },
@@ -687,6 +1095,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Abos"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin suscripciones"
           }
         }
       }
@@ -698,6 +1112,12 @@
             "state": "translated",
             "value": "Keine neuen Videos von %@ im Feed."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay vídeos recientes de %@ en las novedades."
+          }
         }
       }
     },
@@ -707,6 +1127,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abschnitt ohne Musik"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sección sin música"
           }
         }
       }
@@ -718,6 +1144,12 @@
             "state": "translated",
             "value": "Nichts gespeichert"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada guardado"
+          }
         }
       }
     },
@@ -727,6 +1159,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läuft gerade"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciendo"
           }
         }
       }
@@ -738,6 +1176,12 @@
             "state": "translated",
             "value": "Aus"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
         }
       }
     },
@@ -747,6 +1191,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline, neuer Versuch folgt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión, se reintentará"
           }
         }
       }
@@ -758,6 +1208,12 @@
             "state": "translated",
             "value": "Ein"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí"
+          }
         }
       }
     },
@@ -767,6 +1223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %@"
           }
         }
       }
@@ -778,15 +1240,11 @@
             "state": "translated",
             "value": "Kanal öffnen"
           }
-        }
-      }
-    },
-    "Opening the link downloads your current subscriptions as subscriptions.json. To import, upload a subscriptions.json file to this address with an HTTP POST from your phone or Mac.": {
-      "localizations": {
-        "de": {
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Öffnen des Links werden deine aktuellen Abonnements als subscriptions.json heruntergeladen. Zum Importieren sendest du eine subscriptions.json-Datei per HTTP-POST von deinem Handy oder Mac an diese Adresse."
+            "value": "Abrir canal"
           }
         }
       }
@@ -798,6 +1256,12 @@
             "state": "translated",
             "value": "Öffnet den Kanal"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el canal"
+          }
         }
       }
     },
@@ -807,6 +1271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Outro"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierre"
           }
         }
       }
@@ -818,6 +1288,12 @@
             "state": "translated",
             "value": "Bezahlte Werbung, bezahlte Empfehlungen und direkte Werbeeinblendungen."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promociones pagadas, recomendaciones pagadas y publicidad directa."
+          }
         }
       }
     },
@@ -827,6 +1303,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Füge die URL deines Sync-Servers und sein Sync-Token ein (nicht das Inbox-Token). FooTube prüft beides beim Server, bevor es gespeichert wird; das Token bleibt im Schlüsselbund dieses Geräts und wird nicht wieder angezeigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega la URL de tu servidor de sincronización y su token de sincronización (no el de la bandeja de entrada). FooTube comprueba ambos con el servidor antes de guardarlos; el token queda en el llavero de este dispositivo y no se vuelve a mostrar."
           }
         }
       }
@@ -838,6 +1320,12 @@
             "state": "translated",
             "value": "Jetzt abspielen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir ahora"
+          }
         }
       }
     },
@@ -847,6 +1335,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jetzt abspielen (%lld)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir ahora (%lld)"
           }
         }
       }
@@ -858,6 +1352,12 @@
             "state": "translated",
             "value": "Die Wiedergabe springt einmal über den Abschnitt und zeigt einen kurzen Hinweis. Spulst du zurück, läuft er normal."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reproducción salta el segmento una vez y muestra un breve aviso. Si vuelves atrás, se reproduce."
+          }
         }
       }
     },
@@ -867,6 +1367,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spielt YouTube ohne Werbung: Die Streams werden auf diesem Apple TV gefunden und laufen in Apples Player. Nicht mit YouTube oder Google verbunden; YouTube so zu nutzen verstößt gegen dessen Nutzungsbedingungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce YouTube sin anuncios: las fuentes de vídeo se encuentran en este Apple TV y se ven en el reproductor de Apple. Sin relación con YouTube ni Google; usar YouTube de esta forma incumple sus Condiciones del Servicio."
           }
         }
       }
@@ -878,6 +1384,12 @@
             "state": "translated",
             "value": "Spielt YouTube ohne Werbung: Die Streams werden auf diesem Gerät gefunden und laufen in Apples Player. Nicht mit YouTube oder Google verbunden; YouTube so zu nutzen verstößt gegen dessen Nutzungsbedingungen."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce YouTube sin anuncios: las fuentes de vídeo se encuentran en este dispositivo y se ven en el reproductor de Apple. Sin relación con YouTube ni Google; usar YouTube de esta forma incumple sus Condiciones del Servicio."
+          }
         }
       }
     },
@@ -887,6 +1399,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Halte ein Video gedrückt und füge es zu „Später ansehen“ hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado un vídeo y elige Añadir a Ver más tarde."
           }
         }
       }
@@ -898,6 +1416,12 @@
             "state": "translated",
             "value": "Vorschau"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avance"
+          }
         }
       }
     },
@@ -907,6 +1431,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktualisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
           }
         }
       }
@@ -918,6 +1448,12 @@
             "state": "translated",
             "value": "Wird aktualisiert …"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizando…"
+          }
         }
       }
     },
@@ -927,6 +1463,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
           }
         }
       }
@@ -938,6 +1480,12 @@
             "state": "translated",
             "value": "Aus „Später ansehen“ entfernen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de Ver más tarde"
+          }
         }
       }
     },
@@ -947,6 +1495,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standard wiederherstellen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar valores predeterminados"
           }
         }
       }
@@ -958,6 +1512,12 @@
             "state": "translated",
             "value": "Scanne den Code mit deinem Handy oder öffne die Adresse auf einem Mac im selben WLAN."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código con el móvil o abre la dirección en un Mac conectado a la misma red Wi-Fi."
+          }
         }
       }
     },
@@ -967,6 +1527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar"
           }
         }
       }
@@ -978,6 +1544,12 @@
             "state": "translated",
             "value": "YouTube durchsuchen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar en YouTube"
+          }
         }
       }
     },
@@ -987,6 +1559,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suche einen Kanal, öffne ihn und wähle „Abonnieren“. Neue Videos deiner Kanäle erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca un canal, ábrelo y elige Suscribirse. Los vídeos nuevos de tus canales aparecerán aquí."
           }
         }
       }
@@ -998,6 +1576,12 @@
             "state": "translated",
             "value": "Suche, Kanäle, Kapitel und ähnliche Videos. Eine umbenannte Kopie von github.com/b5i/YouTubeKit, MIT-Lizenz."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda, canales, capítulos y vídeos relacionados. Copia renombrada de github.com/b5i/YouTubeKit, licencia MIT."
+          }
         }
       }
     },
@@ -1007,6 +1591,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abschnittsdaten von der SponsorBlock-Community, sponsor.ajay.app, lizenziert unter CC BY-NC-SA 4.0. FooTube fragt Abschnitte über die ersten vier Zeichen eines Hashs der Video-ID ab, SponsorBlock erhält die Video-ID selbst also nie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de segmentos de la comunidad de SponsorBlock, sponsor.ajay.app, con licencia CC BY-NC-SA 4.0. FooTube pide los segmentos con los cuatro primeros caracteres de un hash del ID del vídeo, así que SponsorBlock nunca recibe el ID."
           }
         }
       }
@@ -1018,6 +1608,12 @@
             "state": "translated",
             "value": "Abschnitte dieser Kategorie laufen normal."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los segmentos de esta categoría se reproducen con normalidad."
+          }
         }
       }
     },
@@ -1027,6 +1623,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eigenwerbung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autopromoción"
           }
         }
       }
@@ -1038,6 +1640,12 @@
             "state": "translated",
             "value": "Server"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
         }
       }
     },
@@ -1047,6 +1655,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Server-URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL del servidor"
           }
         }
       }
@@ -1058,6 +1672,12 @@
             "state": "translated",
             "value": "Einstellungen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
         }
       }
     },
@@ -1067,6 +1687,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taste zum Überspringen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar botón Omitir"
           }
         }
       }
@@ -1078,6 +1704,12 @@
             "state": "translated",
             "value": "%@ überspringen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir %@"
+          }
         }
       }
     },
@@ -1087,6 +1719,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatisch überspringen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir automáticamente"
           }
         }
       }
@@ -1098,12 +1736,24 @@
             "state": "translated",
             "value": "Sponsor"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patrocinio"
+          }
         }
       }
     },
     "SponsorBlock": {
       "localizations": {
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SponsorBlock"
+          }
+        },
+        "es": {
           "stringUnit": {
             "state": "translated",
             "value": "SponsorBlock"
@@ -1118,6 +1768,12 @@
             "state": "translated",
             "value": "Status"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
         }
       }
     },
@@ -1127,6 +1783,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abonnieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscribirse"
           }
         }
       }
@@ -1138,6 +1800,12 @@
             "state": "translated",
             "value": "Abos"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscripciones"
+          }
         }
       }
     },
@@ -1147,6 +1815,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abos, Verlauf, „Später ansehen“ und Einstellungen liegen auf diesem Apple TV und auf dem eigenen Sync-Server deines Haushalts. Kein Konto, kein anderer Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las suscripciones, el historial, Ver más tarde y los ajustes se guardan en este Apple TV y en el servidor de sincronización de tu casa. Sin cuenta ni otros servidores."
           }
         }
       }
@@ -1158,6 +1832,12 @@
             "state": "translated",
             "value": "Abos, Verlauf, „Später ansehen“ und Einstellungen bleiben auf diesem Apple TV. Kein Konto, kein Server."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las suscripciones, el historial, Ver más tarde y los ajustes se quedan en este Apple TV. Sin cuenta ni servidor."
+          }
         }
       }
     },
@@ -1167,6 +1847,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abos, „Später ansehen“, Verlauf und SponsorBlock-Einstellungen werden mit dem eigenen Server deines Haushalts synchronisiert, %@. Sonst geht nichts irgendwohin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las suscripciones, Ver más tarde, el historial y los ajustes de SponsorBlock se sincronizan con el servidor de tu casa, %@. No se envía nada a ningún otro sitio."
           }
         }
       }
@@ -1178,6 +1864,12 @@
             "state": "translated",
             "value": "Untertitel"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtítulos"
+          }
         }
       }
     },
@@ -1187,6 +1879,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchronisierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización"
           }
         }
       }
@@ -1198,6 +1896,12 @@
             "state": "translated",
             "value": "Jetzt synchronisieren"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar ahora"
+          }
         }
       }
     },
@@ -1207,6 +1911,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync-Token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de sincronización"
           }
         }
       }
@@ -1218,6 +1928,12 @@
             "state": "translated",
             "value": "Fehlgeschlagen, neuer Versuch folgt"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al sincronizar, se reintentará"
+          }
         }
       }
     },
@@ -1227,6 +1943,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Synchronisierung ist aus: Abos, „Später ansehen“, Verlauf und SponsorBlock-Einstellungen bleiben auf diesem Apple TV. Um sie zwischen den Apple TVs des Haushalts zu teilen, betreibe deinen eigenen Sync-Server und übergib seine URL und sein Token an scripts/run-device.sh (siehe README)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está desactivada: las suscripciones, Ver más tarde, el historial y los ajustes de SponsorBlock se quedan en este Apple TV. Para compartirlos entre los Apple TV de la casa, usa tu propio servidor de sincronización e indica su URL y su token a scripts/run-device.sh (consulta el README)."
           }
         }
       }
@@ -1238,6 +1960,12 @@
             "state": "translated",
             "value": "Die Synchronisierung ist aus: Abos, „Später ansehen“, Verlauf und SponsorBlock-Einstellungen bleiben auf diesem Gerät. Um sie mit den anderen Geräten des Haushalts zu teilen, verbinde unten deinen eigenen Sync-Server (siehe README)."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está desactivada: las suscripciones, Ver más tarde, el historial y los ajustes de SponsorBlock se quedan en este dispositivo. Para compartirlos con los demás dispositivos de la casa, conecta abajo tu propio servidor de sincronización (consulta el README)."
+          }
         }
       }
     },
@@ -1247,6 +1975,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Synchronisierung ist an: Der Verlauf wird auf jedem Apple TV des Haushalts gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está activada: el historial se borra en todos los Apple TV de la casa."
           }
         }
       }
@@ -1258,6 +1992,12 @@
             "state": "translated",
             "value": "Die Synchronisierung ist an: „Später ansehen“ wird auf jedem Apple TV des Haushalts geleert."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está activada: Ver más tarde se vacía en todos los Apple TV de la casa."
+          }
         }
       }
     },
@@ -1267,6 +2007,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchronisiert %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizado %@"
           }
         }
       }
@@ -1278,6 +2024,12 @@
             "state": "translated",
             "value": "Synchronisiere …"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizando…"
+          }
         }
       }
     },
@@ -1287,6 +2039,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchronisiert sofort. FooTube synchronisiert außerdem beim Öffnen, alle 5 Minuten, solange es offen ist, und wenige Sekunden nach jeder Änderung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincroniza al momento. FooTube también sincroniza al abrirse, cada 5 minutos mientras está abierta y unos segundos después de cada cambio."
           }
         }
       }
@@ -1298,6 +2056,12 @@
             "state": "translated",
             "value": "Abschweifungen und Witze, die man für den eigentlichen Inhalt nicht braucht."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digresiones y bromas que no hacen falta para entender el contenido principal."
+          }
         }
       }
     },
@@ -1307,6 +2071,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Schlüsselbund meldet Fehler %lld für das Sync-Token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El llavero ha devuelto el error %lld para el token de sincronización."
+          }
+        }
+      }
+    },
+    "The page that opens downloads your current subscriptions as subscriptions.json or imports a subscriptions.json file from that device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seite, die sich öffnet, lädt deine aktuellen Abos als subscriptions.json herunter oder importiert eine subscriptions.json-Datei von jenem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la página que se abre puedes descargar tus suscripciones actuales como subscriptions.json o importar un archivo subscriptions.json desde ese dispositivo."
           }
         }
       }
@@ -1318,6 +2104,12 @@
             "state": "translated",
             "value": "Der Server hat mit einem Fehler geantwortet. Prüfe die Adresse."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor ha respondido con un error. Comprueba la dirección."
+          }
         }
       }
     },
@@ -1327,6 +2119,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Server hat dieses Token abgelehnt. Füge das Sync-Token ein, nicht das Inbox-Token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor ha rechazado este token. Pega el token de sincronización, no el de la bandeja de entrada."
           }
         }
       }
@@ -1338,6 +2136,12 @@
             "state": "translated",
             "value": "Der Server beendet sich beim Verlassen dieser Seite oder nach 10 Minuten. Nur Geräte in deinem WLAN können ihn erreichen."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor se detiene al salir de esta página o a los 10 minutos. Solo pueden acceder los dispositivos de tu red Wi-Fi."
+          }
         }
       }
     },
@@ -1347,6 +2151,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Sync-Konfiguration konnte nicht gelesen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido leer la configuración de sincronización."
           }
         }
       }
@@ -1358,6 +2168,12 @@
             "state": "translated",
             "value": "Der Sync-Server hat mit einem Fehler geantwortet. FooTube versucht es bei der nächsten Synchronisierung erneut; Details stehen im Log des Servers (wrangler tail)."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de sincronización ha respondido con un error. FooTube lo intentará de nuevo en la próxima sincronización; el registro del servidor (wrangler tail) contiene los detalles."
+          }
         }
       }
     },
@@ -1367,6 +2183,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Sync-Server ist nicht erreichbar. Änderungen bleiben auf diesem Apple TV und werden synchronisiert, sobald er wieder da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con el servidor de sincronización. Los cambios se quedan en este Apple TV y se sincronizarán cuando vuelva."
           }
         }
       }
@@ -1378,6 +2200,12 @@
             "state": "translated",
             "value": "Der Sync-Server ist nicht erreichbar. Änderungen bleiben auf diesem Gerät und werden synchronisiert, sobald er wieder da ist."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con el servidor de sincronización. Los cambios se quedan en este dispositivo y se sincronizarán cuando vuelva."
+          }
         }
       }
     },
@@ -1387,6 +2215,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Sync-Server hat das Token dieses Apple TV abgelehnt. Führe scripts/run-device.sh erneut mit dem aktuellen Token des Servers aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de sincronización ha rechazado el token de este Apple TV. Ejecuta de nuevo scripts/run-device.sh con el token actual del servidor."
           }
         }
       }
@@ -1398,6 +2232,12 @@
             "state": "translated",
             "value": "Der Sync-Server hat das Token dieses Geräts abgelehnt. Wähle „Server ändern“ und füge das aktuelle Sync-Token des Servers ein."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de sincronización ha rechazado el token de este dispositivo. Elige Cambiar servidor y pega el token de sincronización actual del servidor."
+          }
         }
       }
     },
@@ -1407,6 +2247,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Token enthält Leerzeichen oder andere Zeichen, die ein Token nicht haben kann. Füge es noch einmal ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El token contiene espacios u otros caracteres no permitidos. Pégalo de nuevo."
           }
         }
       }
@@ -1418,6 +2264,12 @@
             "state": "translated",
             "value": "Das kann nicht rückgängig gemacht werden."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta acción no se puede deshacer."
+          }
         }
       }
     },
@@ -1427,6 +2279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Gerät synchronisiert nicht mehr und vergisst den Server und sein Token. Abos, „Später ansehen“ und Verlauf bleiben auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo deja de sincronizar y olvida el servidor y su token. Las suscripciones, Ver más tarde y el historial se quedan en este dispositivo."
           }
         }
       }
@@ -1438,6 +2296,12 @@
             "state": "translated",
             "value": "Diese Installation startet ab %@ nicht mehr. Führe scripts/run-device.sh erneut aus, um sie zu verlängern; Abos, Verlauf und „Später ansehen“ bleiben erhalten."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta instalación dejará de abrirse el %@. Ejecuta de nuevo scripts/run-device.sh para renovarla; las suscripciones, el historial y Ver más tarde se conservan."
+          }
         }
       }
     },
@@ -1447,6 +2311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Installation startet ab %@ nicht mehr. Führe scripts/run-ios-device.sh erneut aus, um sie zu verlängern; Abos, Verlauf und „Später ansehen“ bleiben erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta instalación dejará de abrirse el %@. Ejecuta de nuevo scripts/run-ios-device.sh para renovarla; las suscripciones, el historial y Ver más tarde se conservan."
           }
         }
       }
@@ -1458,6 +2328,12 @@
             "state": "translated",
             "value": "Dieses Token hat %1$lld Zeichen; ein Sync-Token hat mindestens %2$lld."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este token tiene %lld caracteres; un token de sincronización tiene al menos %lld."
+          }
         }
       }
     },
@@ -1467,6 +2343,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Video gibt es in keinem Format, das dieses Apple TV abspielen kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este vídeo no tiene ningún formato que este Apple TV pueda reproducir."
           }
         }
       }
@@ -1478,6 +2360,12 @@
             "state": "translated",
             "value": "Dieses Video gibt es in keinem Format, das dieses Gerät abspielen kann."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este vídeo no tiene ningún formato que este dispositivo pueda reproducir."
+          }
         }
       }
     },
@@ -1487,6 +2375,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token abgelehnt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token rechazado"
           }
         }
       }
@@ -1498,6 +2392,12 @@
             "state": "translated",
             "value": "Halte ein Video gedrückt und füge es zu „Später ansehen“ hinzu."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado un vídeo y elige Añadir a Ver más tarde."
+          }
         }
       }
     },
@@ -1507,6 +2407,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abonnements übertragen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transferir suscripciones"
           }
         }
       }
@@ -1518,6 +2424,12 @@
             "state": "translated",
             "value": "Zeitüberschreitung bei der Übertragung. Gehe zurück und öffne diese Seite erneut."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha agotado el tiempo de transferencia. Vuelve atrás y abre esta página de nuevo."
+          }
         }
       }
     },
@@ -1527,6 +2439,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synchronisierung ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar sincronización"
           }
         }
       }
@@ -1538,6 +2456,12 @@
             "state": "translated",
             "value": "Synchronisierung ausschalten?"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desactivar la sincronización?"
+          }
         }
       }
     },
@@ -1547,6 +2471,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unbezahlte Eigenwerbung: Merchandise, Spenden oder mit wem der Creator zusammengearbeitet hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autopromoción no pagada: productos propios, donaciones o colaboradores del creador."
           }
         }
       }
@@ -1558,6 +2488,12 @@
             "state": "translated",
             "value": "Abo beenden"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar suscripción"
+          }
         }
       }
     },
@@ -1567,6 +2503,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Nächstes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A continuación"
           }
         }
       }
@@ -1578,6 +2520,12 @@
             "state": "translated",
             "value": "FooTube auf diesem Gerät aktualisieren"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza FooTube en este dispositivo"
+          }
         }
       }
     },
@@ -1587,6 +2535,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aktualisiert %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado %@"
           }
         }
       }
@@ -1598,6 +2552,12 @@
             "state": "translated",
             "value": "Version"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión"
+          }
         }
       }
     },
@@ -1607,6 +2567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videos, die du abspielst, erscheinen hier, die neuesten zuerst. So machst du dort weiter, wo du aufgehört hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los vídeos que reproduzcas aparecerán aquí, primero los más recientes, para que sigas donde lo dejaste."
           }
         }
       }
@@ -1618,6 +2584,12 @@
             "state": "translated",
             "value": "Videos, die du zu Ende gesehen hast, erscheinen nicht in „Abos“. Diese Einstellung gilt nur für dieses Apple TV."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los vídeos vistos hasta el final no aparecen en Suscripciones. Este ajuste solo afecta a este Apple TV."
+          }
         }
       }
     },
@@ -1627,6 +2599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videos, die du zu Ende gesehen hast, erscheinen nicht in „Abos“. Diese Einstellung gilt nur für dieses Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los vídeos vistos hasta el final no aparecen en Suscripciones. Este ajuste solo afecta a este dispositivo."
           }
         }
       }
@@ -1638,6 +2616,12 @@
             "state": "translated",
             "value": "Später ansehen"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver más tarde"
+          }
         }
       }
     },
@@ -1647,6 +2631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visto"
           }
         }
       }

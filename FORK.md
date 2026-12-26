@@ -11,7 +11,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero y parada automática al salir de la página o tras 10 minutos.
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
-  - Textos nuevos en `App/Localizable.xcstrings` (inglés + alemán, como el resto del proyecto).
+  - Textos nuevos en `App/Localizable.xcstrings` (inglés, alemán y español).
 - **Función añadida: selector de subtítulos en el reproductor**
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
@@ -25,16 +25,17 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 ## Cómo usar la importación/exportación
 
-- **En Apple TV**: Ajustes → *Import / Export Subscriptions*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/subscriptions.json`:
-  - **Exportar**: abre esa URL en el iPhone o Mac en la misma Wi-Fi; se descarga `subscriptions.json` (formato NewPipe, importable también en PipePipe/FreeTube).
-  - **Importar**: envía tu `subscriptions.json` con `curl --data-binary @subscriptions.json "<URL>"` (o una Shortcut/app que haga HTTP POST) desde el móvil o Mac. La página muestra cuántos canales se importaron y cuántos se omitieron. Solo se importan canales de YouTube con ID `UC…`; los `@handle`, URLs de usuario y servicios ajenos (SoundCloud, etc.) se cuentan como omitidos.
+- **En Apple TV**: Ajustes → *Import / Export Subscriptions*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/`. Ábrela en el iPhone o Mac en la misma Wi-Fi:
+  - **Exportar**: pulsa *Descargar* para guardar `subscriptions.json` (formato NewPipe, importable también en PipePipe/FreeTube).
+  - **Importar**: pulsa *Elegir archivo* y selecciona tu `subscriptions.json`. También sirve `curl --data-binary @subscriptions.json "<URL>"`. La página muestra cuántos canales se importaron y cuántos se omitieron. Solo se importan canales de YouTube con ID `UC…`; los `@handle`, URLs de usuario y servicios ajenos (SoundCloud, etc.) se cuentan como omitidos.
+  - Las fotos de los canales importados aparecen tras la siguiente actualización de novedades.
 - **En iPhone/iPad**: Ajustes → *Import Subscriptions…* / *Export Subscriptions…* usa el selector de archivos del sistema.
 
 ## Qué incluye / qué falta frente a NewPipe
 
 Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones, selector de subtítulos y filtro de vídeos completos (sin Shorts) en los canales.
 
-Diferencias principales con NewPipe: no hay descargas locales de vídeo/audio (tvOS puede purgar archivos de la app), no hay interfaz en español (los textos están en inglés y alemán en `App/Localizable.xcstrings`; los nuevos textos siguen esa convención) y está limitado a H.264 ≤ 1080p / AAC para funcionar también en Apple TV HD (A8).
+Diferencias principales con NewPipe: no hay descargas locales de vídeo/audio (tvOS puede purgar archivos de la app) y está limitado a H.264 ≤ 1080p / AAC para funcionar también en Apple TV HD (A8).
 
 ## Compilar e instalar (en un Mac)
 
