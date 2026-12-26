@@ -9,7 +9,7 @@ struct FooTubeApp: App {
     @State private var playback: PlaybackController
     @State private var settings: SettingsModel
     @State private var subscriptions: SubscriptionsModel
-    @State private var feed = FeedModel(service: FeedService(catalog: catalog), cache: FeedCache())
+    @State private var feed: FeedModel
     @State private var watchLater: WatchLaterModel
     @State private var sync: SyncModel
     @Environment(\.scenePhase) private var scenePhase
@@ -18,6 +18,8 @@ struct FooTubeApp: App {
         let history = WatchHistoryModel(store: WatchHistory())
         let settings = SettingsModel(store: SkipSettingsStore())
         let subscriptions = SubscriptionsModel(store: SubscriptionStore())
+        let feed = FeedModel(service: FeedService(catalog: Self.catalog), cache: FeedCache())
+        feed.onAvatars = { subscriptions.fillAvatars($0) }
         let watchLater = WatchLaterModel(store: WatchLaterStore())
         let sync = SyncModel(subscriptions: subscriptions, watchLater: watchLater, history: history, settings: settings)
         let playback = PlaybackController(
@@ -31,6 +33,7 @@ struct FooTubeApp: App {
         _watchHistory = State(initialValue: history)
         _settings = State(initialValue: settings)
         _subscriptions = State(initialValue: subscriptions)
+        _feed = State(initialValue: feed)
         _watchLater = State(initialValue: watchLater)
         _sync = State(initialValue: sync)
         _playback = State(initialValue: playback)

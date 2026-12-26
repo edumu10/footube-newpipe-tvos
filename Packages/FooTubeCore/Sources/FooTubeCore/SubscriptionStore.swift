@@ -69,6 +69,26 @@ public struct SubscriptionStore: SyncableStore {
         try save(document)
     }
 
+    /// Adds avatars to subscribed channels that have none (imported ones), in one write. Returns
+    /// whether anything changed. `changedAt` moves by just one millisecond: enough to reach the other
+    /// devices, but this automatic change never beats an unsubscribe made there in the meantime.
+    public func fillAvatars(_ avatars: [String: URL]) throws -> Bool {
+        var document = document()
+        var changed = false
+        for index in document.entries.indices {
+            let entry = document.entries[index]
+            guard entry.removedAt == nil, entry.avatar == nil, let avatar = avatars[entry.id] else { continue }
+            let milliseconds = (entry.changedAt.timeIntervalSince1970 * 1000).rounded() + 1
+            document.entries[index].avatar = avatar
+            document.entries[index].changedAt = Date(timeIntervalSince1970: milliseconds / 1000)
+            changed = true
+        }
+        if changed {
+            try save(document)
+        }
+        return changed
+    }
+
     /// Turns the subscription into a removal marker.
     public func unsubscribe(_ channelID: String) throws {
         var document = document()

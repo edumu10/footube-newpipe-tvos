@@ -41,6 +41,37 @@ struct FeedTests {
         #expect(FeedMerger.age(of: text) == seconds)
     }
 
+    @Test(arguments: [
+        ("hace 30 segundos", 30),
+        ("hace 1 minuto", 60),
+        ("hace 5 minutos", 300),
+        ("hace 1 hora", 3600),
+        ("hace 16 horas", 57600),
+        ("hace 1 día", 86400),
+        ("hace 3\u{a0}días", 259_200),
+        ("hace 1 semana", 604_800),
+        ("hace 2 semanas", 1_209_600),
+        ("hace 1 mes", 2_592_000),
+        ("hace 3 meses", 7_776_000),
+        ("hace 1 año", 31_536_000),
+        ("hace 2 años", 63_072_000),
+        ("Emitido hace 2 horas", 7200),
+        ("Estrenado hace 6 días", 518_400),
+    ] as [(String, Double)])
+    func `parses Spanish relative ages`(text: String, seconds: Double) {
+        #expect(FeedMerger.age(of: text) == seconds)
+    }
+
+    @Test func `merges Spanish ages newest first`() {
+        let videos = [video("aaaaaaaaaaa", "hace 2 semanas"), video("bbbbbbbbbbb", "hace 3 horas"), video("ccccccccccc", "hace 1 día")]
+        #expect(FeedMerger.merge([videos], limit: 10).map(\.id.rawValue) == ["bbbbbbbbbbb", "ccccccccccc", "aaaaaaaaaaa"])
+    }
+
+    @Test(arguments: ["hace", "hace tres días", "Programado para el 20/10/26", "EN DIRECTO"])
+    func `unknown Spanish age text yields nil`(text: String) {
+        #expect(FeedMerger.age(of: text) == nil)
+    }
+
     @Test(arguments: ["", "Scheduled for 10/20/26", "Geplant für 20.10.26", "vor", "vor drei Tagen", "LIVE"])
     func `unknown age text yields nil`(text: String) {
         #expect(FeedMerger.age(of: text) == nil)

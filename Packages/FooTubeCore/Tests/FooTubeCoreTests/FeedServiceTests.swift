@@ -7,13 +7,15 @@ private actor FakeChannels: Catalog {
     let uploads: [String: [VideoSummary]]
     let failing: Set<String>
     let delays: [String: Duration]
+    let avatars: [String: URL]
     private(set) var running = 0
     private(set) var peak = 0
 
-    init(uploads: [String: [VideoSummary]], failing: Set<String> = [], delays: [String: Duration] = [:]) {
+    init(uploads: [String: [VideoSummary]], failing: Set<String> = [], delays: [String: Duration] = [:], avatars: [String: URL] = [:]) {
         self.uploads = uploads
         self.failing = failing
         self.delays = delays
+        self.avatars = avatars
     }
 
     func channel(_ id: String) async throws(CatalogError) -> ChannelPage {
@@ -25,7 +27,7 @@ private actor FakeChannels: Catalog {
             throw .requestFailed("offline")
         }
         return ChannelPage(
-            channel: ChannelRef(id: id, name: id), avatar: nil, handle: nil, subscriberCount: nil, videoCount: nil, description: nil,
+            channel: ChannelRef(id: id, name: id), avatar: avatars[id], handle: nil, subscriberCount: nil, videoCount: nil, description: nil,
             videos: ResultsPage(items: uploads[id] ?? [], next: nil),
         )
     }
@@ -71,6 +73,14 @@ struct FeedServiceTests {
     @Test func `all channels failing yields no snapshot`() async {
         let catalog = FakeChannels(uploads: [:], failing: ["A", "B"])
         #expect(await FeedService(catalog: catalog).refresh(refs("A", "B")) == nil)
+    }
+
+    @Test func `avatars of loaded channels come with the feed`() async throws {
+        let avatar = try #require(URL(string: "https://yt3.ggpht.com/a.jpg"))
+        let catalog = FakeChannels(uploads: [:], failing: ["B"], avatars: ["A": avatar, "B": avatar])
+        let result = await FeedService(catalog: catalog).refreshWithAvatars(refs("A", "B", "C"))
+        #expect(result.avatars == ["A": avatar])
+        #expect(result.snapshot != nil)
     }
 
     @Test func `no subscriptions yields an empty snapshot`() async throws {
