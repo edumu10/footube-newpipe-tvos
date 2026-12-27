@@ -6,20 +6,40 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 - Rama de trabajo: `fork-newpipe-tvos` (creada desde `main`).
 - **Función añadida: importar/exportar suscripciones en formato NewPipe (`subscriptions.json`)**
-  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 5000 entradas).
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 2000 canales nuevos; los ya guardados no cuentan).
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionStore.swift`: `exportBackupJSON()` e `importBackupJSON(_:)` (fusión sin borrar canales existentes ni avatares).
-  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero y parada automática al salir de la página o tras 10 minutos.
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero, cierre de conexiones inactivas (15 s) y parada automática al salir de la página o tras 10 minutos.
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
-  - Textos nuevos en `App/Localizable.xcstrings` (inglés, alemán y español).
+  - Textos nuevos en `App/Localizable.xcstrings` (inglés y español).
 - **Función añadida: selector de subtítulos en el reproductor**
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
-   - `App/tvOS/PlayerView.swift` añade la acción *Subtitles* en el menú contextual con un selector a pantalla completa (tvOS no admite `UIAlertController` con estilo `.actionSheet`); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
-   - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
+   - `App/tvOS/PlayerView.swift` añade el menú *Subtítulos* a la barra de reproducción (solo se ve al mostrar los controles); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
+   - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra. Si el vídeo solo tiene otra variante del idioma (`es-419` en vez de `es`), se usa esa (`SubtitlePreference.swift`).
+- **Función añadida: canales favoritos**
+   - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
+   - El mismo menú los ordena (*Mover arriba* / *Mover abajo*; a los lados en iPhone/iPad). Los nuevos van al final.
+   - El filtro *Favoritos* oculta los vídeos vistos con su propio botón (*Mostrar vistos* / *Ocultar vistos*), aparte del ajuste general.
+   - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
+   - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
+   - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
+   - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). No se exportan.
+- **Función añadida: grupos de canales**
+   - En el menú de mantener pulsado un canal, *Grupos* lo añade a uno o varios o crea uno nuevo; cada grupo es un filtro después de *Favoritos*. Manteniendo pulsado el grupo se cambia el nombre o se elimina, sin dar de baja sus canales. Solo en el dispositivo (`ChannelGroups.swift`).
+- **Función añadida: *Seguir viendo***
+   - Fila sobre las novedades de *Todos* con hasta 10 vídeos empezados, sacados del historial (`ContinueWatching.swift`). *Quitar de Seguir viendo* solo los esconde en ese dispositivo hasta que se vuelven a reproducir.
+- **Función añadida: búsquedas recientes**
+   - Con el campo vacío se ven las últimas 10 (`SearchHistory.swift`, solo en el dispositivo). Se guardan al enviar la búsqueda o abrir un resultado.
+- **Función añadida: velocidad por canal**
+   - La velocidad elegida en el menú del reproductor se recuerda para cada canal en ese dispositivo (`ChannelSpeeds.swift`); los directos van siempre a 1x.
+- **Arranque más rápido en *Suscripciones***
+   - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.
+   - Durante la actualización se muestran los canales según llegan, de 8 en 8 (`FeedService.partialBatch`); los pendientes conservan sus vídeos anteriores.
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.
    - `App/tvOS/ChannelView.swift` y `App/iOS/ChannelView.swift` filtran por defecto y ofrecen el interruptor *Full Videos Only* (`DevicePreference.fullVideosOnlyInChannel`).
+   - Si las primeras páginas solo traen Shorts, sigue cargando hasta 5 páginas seguidas; después ofrece *Cargar más* (`UploadsBatch.swift`).
    - Tests offline en `Packages/FooTubeCore/Tests/FooTubeCoreTests/CatalogMappingTests.swift`.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 

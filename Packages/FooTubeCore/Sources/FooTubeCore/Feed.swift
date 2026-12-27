@@ -4,18 +4,45 @@ import os
 /// Latest uploads across subscriptions, newest first.
 public struct FeedSnapshot: Codable, Hashable, Sendable {
     public let fetchedAt: Date
+    /// The newest uploads overall, then older ones kept so that every channel can be shown alone.
     public let items: [VideoSummary]
+    /// IDs of the channels a complete refresh covered. Nil for a partial result, and in caches written
+    /// before this field existed.
+    public let channels: Set<String>?
 
-    public init(fetchedAt: Date, items: [VideoSummary]) {
+    public init(fetchedAt: Date, items: [VideoSummary], channels: Set<String>? = nil) {
         self.fetchedAt = fetchedAt
         self.items = items
+        self.channels = channels
+    }
+
+    /// Whether a complete refresh of exactly these channels, in any order, is recent enough to skip
+    /// the next one. A date in the future (the clock was changed) doesn't count.
+    public func isFresh(for channels: Set<String>, now: Date = .now) -> Bool {
+        let age = now.timeIntervalSince(fetchedAt)
+        return self.channels == channels && age >= 0 && age < FeedService.freshness
+    }
+
+    /// The videos to list for one channel, or for all of them (nil): the newest `FeedService.limit`.
+    public func videos(from channelID: String?) -> [VideoSummary] {
+        guard let channelID else { return Array(items.prefix(FeedService.limit)) }
+        return items.filter { $0.channel?.id == channelID }
     }
 }
 
 public struct FeedService: Sendable {
     /// Channels fetched in parallel; keeps the A8 and YouTube rate limits comfortable.
     static let maxConcurrentChannels = 4
+    /// Seconds an automatic refresh (launch, tab appearing) is skipped after a complete one.
+    static let freshness: Double = 600
+    /// Channels loaded between two partial results: often enough to fill the screen early, rarely
+    /// enough that the grid doesn't keep moving.
+    static let partialBatch = 8
+    /// Videos in the combined feed.
     static let limit = 120
+    /// Uploads kept of every channel, however old: with many subscriptions the combined feed only
+    /// reaches back a few days, and a channel that posts less often would look empty.
+    static let perChannel = 12
 
     private let catalog: any Catalog
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "feed")
@@ -32,14 +59,20 @@ public struct FeedService: Sendable {
     }
 
     /// `refresh`, plus the avatars the channel pages carried, by channel ID: channels imported from a
-    /// backup have none yet.
+    /// backup have none yet. `onPartial` gets the feed so far after every `partialBatch` channels: the
+    /// ones still pending keep their videos from `previous`, and its `channels` is nil.
     public func refreshWithAvatars(
         _ channels: [ChannelRef],
         previous: FeedSnapshot? = nil,
+        onPartial: (@Sendable (FeedSnapshot) async -> Void)? = nil,
     ) async -> (snapshot: FeedSnapshot?, avatars: [String: URL]) {
         var avatars: [String: URL] = [:]
-        var pages = [[VideoSummary]](repeating: [], count: channels.count)
+        // Every channel starts with its previous videos; a loaded page replaces them.
+        let known = Dictionary(grouping: previous?.items ?? []) { $0.channel?.id }
+        var pages = channels.map { known[$0.id] ?? [] }
         var failures = 0
+        var finished = 0
+        var loadedSincePartial = 0
         await withTaskGroup(of: (Int, ChannelPage?).self) { group in
             var pending = channels.enumerated().makeIterator()
             func enqueue() {
@@ -60,22 +93,33 @@ public struct FeedService: Sendable {
                 if let page {
                     pages[index] = page.videos.items
                     avatars[channels[index].id] = page.avatar
+                    loadedSincePartial += 1
                 } else {
                     failures += 1
-                    pages[index] = previous?.items.filter { $0.channel?.id == channels[index].id } ?? []
                 }
+                finished += 1
                 enqueue()
+                if let onPartial, loadedSincePartial >= Self.partialBatch, finished < channels.count {
+                    loadedSincePartial = 0
+                    await onPartial(FeedSnapshot(fetchedAt: previous?.fetchedAt ?? .now, items: Self.merge(pages)))
+                }
             }
         }
         logger.info("refreshed \(channels.count) channels, \(failures) failed")
         guard failures < channels.count || channels.isEmpty else { return (nil, avatars) }
-        return (FeedSnapshot(fetchedAt: .now, items: FeedMerger.merge(pages, limit: Self.limit)), avatars)
+        return (FeedSnapshot(fetchedAt: .now, items: Self.merge(pages), channels: Set(channels.map(\.id))), avatars)
+    }
+
+    private static func merge(_ pages: [[VideoSummary]]) -> [VideoSummary] {
+        FeedMerger.merge(pages, limit: limit, perChannel: perChannel)
     }
 }
 
 enum FeedMerger {
     /// Newest first by parsed age; unknown ages keep their order at the end; duplicates dropped.
-    static func merge(_ pages: [[VideoSummary]], limit: Int) -> [VideoSummary] {
+    /// Keeps the newest `limit` videos, plus the first `perChannel` of every page.
+    static func merge(_ pages: [[VideoSummary]], limit: Int, perChannel: Int = 0) -> [VideoSummary] {
+        let kept = Set(pages.flatMap { $0.prefix(perChannel).map(\.id) })
         let unique = [VideoSummary]().appendingUnique(pages.flatMap(\.self))
         return unique.enumerated()
             .sorted { lhs, rhs in
@@ -83,7 +127,9 @@ enum FeedMerger {
                 let right = age(of: rhs.element.published ?? "") ?? .infinity
                 return left == right ? lhs.offset < rhs.offset : left < right
             }
-            .prefix(limit)
+            .map(\.element)
+            .enumerated()
+            .filter { $0.offset < limit || kept.contains($0.element.id) }
             .map(\.element)
     }
 

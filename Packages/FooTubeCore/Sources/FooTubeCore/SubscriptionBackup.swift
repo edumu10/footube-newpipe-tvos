@@ -7,7 +7,9 @@ import Foundation
 public enum SubscriptionBackup {
     /// Guards the local HTTP endpoint and the JSON decoder against oversized uploads.
     public static let maxBytes = 2 * 1024 * 1024
-    public static let maxSubscriptions = 5_000
+    /// Channels one import can add. Channels that are already saved don't count, so a backup of a longer
+    /// list saved earlier can still be imported on the same device.
+    public static let maxSubscriptions = 2000
 
     public struct File: Codable, Sendable {
         public var app_version: String?
@@ -58,14 +60,15 @@ public enum SubscriptionBackup {
         public var httpStatus: Int {
             switch self {
             case .tooLarge: 413
-            case .tooManySubscriptions, .unreadable: 400
+            case .tooManySubscriptions: 422
+            case .unreadable: 400
             }
         }
 
         public var message: String {
             switch self {
             case let .tooLarge(bytes): "Payload too large (\(bytes) bytes)"
-            case let .tooManySubscriptions(count): "Too many subscriptions (\(count))"
+            case let .tooManySubscriptions(count): "Too many new channels (\(count), at most \(maxSubscriptions))"
             case let .unreadable(detail): "Unreadable backup: \(detail)"
             }
         }
@@ -88,13 +91,11 @@ public enum SubscriptionBackup {
 
     /// Reads a NewPipe-compatible backup. Invalid entries are skipped rather than failing the whole
     /// import, so a backup containing a few handles or SoundCloud channels still restores YouTube.
-    public static func parse(_ data: Data) throws -> ParseResult {
+    /// `saved` are the IDs of the channels that don't count towards `maxSubscriptions`.
+    public static func parse(_ data: Data, saved: Set<String> = []) throws -> ParseResult {
         guard data.count <= maxBytes else { throw Failure.tooLarge(bytes: data.count) }
         guard let file = try? JSONDecoder().decode(File.self, from: data) else {
             throw Failure.unreadable(detail: "Expected a NewPipe subscriptions JSON object")
-        }
-        guard file.subscriptions.count <= maxSubscriptions else {
-            throw Failure.tooManySubscriptions(count: file.subscriptions.count)
         }
 
         var channels: [ImportedChannel] = []
@@ -111,6 +112,8 @@ public enum SubscriptionBackup {
             let name = entry.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             channels.append(ImportedChannel(id: id, name: name.isEmpty ? id : name))
         }
+        let added = channels.count { !saved.contains($0.id) }
+        guard added <= maxSubscriptions else { throw Failure.tooManySubscriptions(count: added) }
         return ParseResult(channels: channels, skipped: skipped)
     }
 

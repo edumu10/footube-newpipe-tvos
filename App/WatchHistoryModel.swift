@@ -17,10 +17,14 @@ final class WatchHistoryModel {
     @ObservationIgnored var onLocalChange: (@MainActor () -> Void)?
 
     private let store: WatchHistory
+    private let continueStore: ContinueWatching
+    private var removedFromContinue: [VideoID: Date]
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "history")
 
-    init(store: WatchHistory) {
+    init(store: WatchHistory, continueStore: ContinueWatching = ContinueWatching()) {
         self.store = store
+        self.continueStore = continueStore
+        removedFromContinue = continueStore.removed()
         (entries, recentVideos) = Self.read(store)
     }
 
@@ -48,6 +52,18 @@ final class WatchHistoryModel {
         entries[id]?.resumePosition
     }
 
+    /// Started and unfinished videos, most recently played first.
+    var continueWatching: [VideoSummary] {
+        ContinueWatching.videos(recentVideos, removed: removedFromContinue) { entries[$0] }
+    }
+
+    /// Takes the video out of Continue Watching on this device; its position stays saved.
+    func removeFromContinueWatching(_ id: VideoID) {
+        guard let entry = entries[id] else { return }
+        continueStore.remove(entry)
+        removedFromContinue = continueStore.removed()
+    }
+
     /// Videos with a saved position or watched mark, including ones played by ID only.
     var count: Int {
         entries.count
@@ -58,6 +74,8 @@ final class WatchHistoryModel {
         store.clear()
         entries = [:]
         recentVideos = []
+        continueStore.clear()
+        removedFromContinue = [:]
         onLocalChange?()
     }
 

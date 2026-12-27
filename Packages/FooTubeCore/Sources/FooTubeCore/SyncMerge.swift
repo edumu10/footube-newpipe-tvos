@@ -43,6 +43,10 @@ public enum SyncMerge {
     }
 
     private static func winner<Record: MarkedRecord>(_ first: Record, _ second: Record) -> Record {
+        latest(first, second).combining(first, second)
+    }
+
+    private static func latest<Record: MarkedRecord>(_ first: Record, _ second: Record) -> Record {
         if first.changedAt != second.changedAt {
             return first.changedAt > second.changedAt ? first : second
         }
@@ -105,6 +109,15 @@ protocol MarkedRecord: Encodable {
     var removedAt: Date? { get }
     /// Future timestamps (`SyncMerge.futureTolerance`) replaced by `now`.
     func clamped(now: Date) -> Self
+    /// The winner of a merge of these two (`self` is one of them) with the fields that merge on their
+    /// own; by default just the winner.
+    func combining(_ first: Self, _ second: Self) -> Self
+}
+
+extension MarkedRecord {
+    func combining(_: Self, _: Self) -> Self {
+        self
+    }
 }
 
 extension SubscriptionRecord: MarkedRecord {
@@ -116,7 +129,24 @@ extension SubscriptionRecord: MarkedRecord {
         var record = self
         record.changedAt = SyncMerge.clamp(changedAt, now: now)
         record.removedAt = removedAt.map { SyncMerge.clamp($0, now: now) }
+        record.favoriteChangedAt = favoriteChangedAt.map { SyncMerge.clamp($0, now: now) }
         return record
+    }
+
+    /// The later favorite change of the two, whichever of them won.
+    func combining(_ first: SubscriptionRecord, _ second: SubscriptionRecord) -> SubscriptionRecord {
+        let source = first.favoriteWins(over: second) ? first : second
+        var record = self
+        record.isFavorite = source.isFavorite
+        record.favoriteChangedAt = source.favoriteChangedAt
+        return record
+    }
+
+    /// By date; one never marked loses; equal: the favorite.
+    private func favoriteWins(over other: SubscriptionRecord) -> Bool {
+        guard let date = favoriteChangedAt else { return false }
+        guard let otherDate = other.favoriteChangedAt else { return true }
+        return date != otherDate ? date > otherDate : isFavorite == true
     }
 }
 

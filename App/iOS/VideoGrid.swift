@@ -8,13 +8,15 @@ struct VideoGrid: View {
     let videos: [VideoSummary]
     var onReachEnd: (() -> Void)?
     var onOpenChannel: ((ChannelRef) -> Void)?
+    /// Called when a card is played.
+    var onPlay: (() -> Void)?
 
     @ScaledMetric(relativeTo: .body) private var minimumWidth: CGFloat = 300
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 16, alignment: .top)], alignment: .leading, spacing: 24) {
             ForEach(videos) { video in
-                VideoGridCell(video: video, onOpenChannel: onOpenChannel)
+                VideoGridCell(video: video, onOpenChannel: onOpenChannel, onPlay: onPlay)
                     .onAppear {
                         if video.id == videos.last?.id {
                             onReachEnd?()
@@ -25,10 +27,43 @@ struct VideoGrid: View {
     }
 }
 
+/// "Continue Watching": started videos in a horizontal row; selecting one resumes it. Nothing while
+/// there are none.
+struct ContinueWatchingRow: View {
+    let onOpenChannel: (ChannelRef) -> Void
+
+    @Environment(WatchHistoryModel.self) private var watchHistory
+
+    var body: some View {
+        let videos = watchHistory.continueWatching
+        if !videos.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Continue Watching")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 16) {
+                        ForEach(videos) { video in
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel, onRemove: {
+                                watchHistory.removeFromContinueWatching(video.id)
+                            })
+                            .frame(width: 240)
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+}
+
 /// One card; reads watch history here so a progress change only redraws this card.
 private struct VideoGridCell: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
+    var onPlay: (() -> Void)?
+    var onRemove: (() -> Void)?
 
     @Environment(PlaybackController.self) private var playback
     @Environment(WatchHistoryModel.self) private var watchHistory
@@ -36,6 +71,7 @@ private struct VideoGridCell: View {
     var body: some View {
         Button {
             playback.play(video)
+            onPlay?()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 VideoThumbnail(video: video, progress: watchHistory.progress(for: video.id), isWatched: watchHistory.isWatched(video.id))
@@ -47,7 +83,7 @@ private struct VideoGridCell: View {
         .buttonStyle(.plain)
         .accessibilityValue(watchHistory.progressDescription(for: video.id))
         .contextMenu {
-            VideoMenu(video: video, onOpenChannel: onOpenChannel)
+            VideoMenu(video: video, onOpenChannel: onOpenChannel, onRemove: onRemove)
         }
     }
 }

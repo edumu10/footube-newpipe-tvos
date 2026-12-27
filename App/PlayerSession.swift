@@ -22,7 +22,7 @@ struct SubtitleTrack: Identifiable {
 }
 
 /// One playback: owns the player, applies SponsorBlock skips, resumes and records the watch
-/// position, offers the video's subtitle tracks (off by default, remembering the chosen language),
+/// position, plays at the speed last chosen for the channel, offers the video's subtitle tracks (off by default, remembering the chosen language),
 /// loads the video's chapters (tvOS: chapter markers; iOS: `chapters` for the player's chapter
 /// list), proposes a related video at the end on tvOS ("Up next"), and logs playback metrics
 /// (time to first frame, resolution, dropped frames).
@@ -77,7 +77,12 @@ final class PlayerSession: Identifiable {
     private var timeObserver: Any?
     private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var legibleGroup: AVMediaSelectionGroup?
+    /// The track turned on at the start for the remembered language.
+    @ObservationIgnored private var automaticSubtitleID: String?
     @ObservationIgnored private var subtitleObservation: NSKeyValueObservation?
+    private let channelSpeeds = ChannelSpeeds()
+    /// The speed stored for the video's channel; nil until the item is known not to be a live stream.
+    private var savedSpeed: Float?
     /// Set once playback runs from the intended start, so the position at 0 before the resume
     /// seek never overwrites the saved one.
     private var tracksProgress = false
@@ -145,6 +150,10 @@ final class PlayerSession: Identifiable {
 
     func start() {
         guard timeObserver == nil else { return }
+        if let channel = video?.channel?.id {
+            // The rate `play()` starts at, and the one AVKit's speed menu shows and changes.
+            player.defaultRate = channelSpeeds.speed(for: channel)
+        }
         let resume = history.resumePosition(for: id)
         if resume == nil {
             beginPlayback()
@@ -183,6 +192,7 @@ final class PlayerSession: Identifiable {
         guard !isStopped else { return }
         isStopped = true
         recordProgress()
+        recordSpeed()
         prepareTask?.cancel()
         detailsTask?.cancel()
         pollTask?.cancel()
@@ -269,14 +279,16 @@ final class PlayerSession: Identifiable {
     /// A seek is only reliable once the item is ready.
     private func prepare(resumingAt resume: Double?) async {
         guard let item = await readyItem() else { return }
+        applySpeedLimit(of: item)
         if let legible = try? await source.asset.loadMediaSelectionGroup(for: .legible) {
             legibleGroup = legible
             let tracks = Self.subtitleTracks(in: legible)
             subtitleTracks = tracks
             let preferred = UserDefaults.standard.string(forKey: DevicePreference.subtitleLanguage)
-            let chosen = preferred.flatMap { tag in tracks.first { $0.languageTag == tag } }
+            let chosen = preferred.flatMap { SubtitlePreference.index(of: $0, in: tracks.map(\.languageTag)) }.map { tracks[$0] }
             item.select(chosen?.option, in: legible)
             selectedSubtitleID = chosen?.id
+            automaticSubtitleID = chosen?.id
             observeSubtitleSelection(on: item)
             log("subtitles: \(chosen?.displayName ?? "off") (\(tracks.count) tracks)")
         }
@@ -294,6 +306,27 @@ final class PlayerSession: Identifiable {
         log("resuming at \(resume) s, seek finished: \(finished)")
         guard !Task.isCancelled else { return }
         beginPlayback()
+    }
+
+    /// Live streams play at normal speed and never change the channel's.
+    private func applySpeedLimit(of item: AVPlayerItem) {
+        guard !item.duration.seconds.isFinite else {
+            savedSpeed = (video?.channel?.id).map { channelSpeeds.speed(for: $0) }
+            return
+        }
+        player.defaultRate = 1
+        if player.rate != 0 {
+            player.rate = 1
+        }
+    }
+
+    /// Keeps the speed chosen in AVKit's menu for the channel. `defaultRate` is that choice alone:
+    /// pausing and scanning only change `rate`.
+    private func recordSpeed() {
+        guard let savedSpeed, let channel = video?.channel?.id, player.defaultRate != savedSpeed else { return }
+        self.savedSpeed = player.defaultRate
+        channelSpeeds.set(player.defaultRate, for: channel)
+        log("speed \(player.defaultRate)")
     }
 
     /// Subtitle and closed-caption renditions of the stream, with the device's language first.
@@ -329,7 +362,9 @@ final class PlayerSession: Identifiable {
         }
         guard let track = subtitleTracks.first(where: { $0.option === chosen }) else { return }
         selectedSubtitleID = track.id
-        if let tag = track.languageTag {
+        // The track FooTube chose itself can be another variant of the remembered language ("es-419" for
+        // "es"), which stays the one to remember.
+        if track.id != automaticSubtitleID, let tag = track.languageTag {
             UserDefaults.standard.set(tag, forKey: DevicePreference.subtitleLanguage)
         }
     }
@@ -466,6 +501,7 @@ final class PlayerSession: Identifiable {
     }
 
     private func sample() {
+        recordSpeed()
         guard let item = player.currentItem else { return }
         presentationHeight = Int(min(item.presentationSize.width, item.presentationSize.height))
         if let event = item.accessLog()?.events.last {

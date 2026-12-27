@@ -219,6 +219,8 @@ private struct BackupTransferPage: View {
                         .font(.footnote)
                 } else if let errorMessage {
                     ErrorMessage(message: errorMessage)
+                } else if server?.port != nil {
+                    ErrorMessage(message: String(localized: "This Apple TV has no address on your home network. Connect it to Wi-Fi or Ethernet and open this page again."))
                 } else {
                     ProgressView()
                 }

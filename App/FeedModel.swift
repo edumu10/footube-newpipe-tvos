@@ -2,14 +2,14 @@ import FooTubeCore
 import Foundation
 import Observation
 
-/// Subscriptions feed: shows the cached snapshot instantly, then refreshes from YouTube.
+/// Subscriptions feed: shows the cached snapshot instantly, then refreshes from YouTube if it isn't
+/// recent, showing channels as they arrive. Only complete refreshes are saved.
 @MainActor
 @Observable
 final class FeedModel {
-    /// Automatic refreshes (tab appear) are skipped when the feed is newer than this.
-    static let freshness: Duration = .seconds(600)
-
     private(set) var snapshot: FeedSnapshot?
+    /// Recent uploads in `snapshot`, for the mark of channels with something new.
+    private(set) var newVideos: NewVideos
     private(set) var isRefreshing = false
     private(set) var lastError: String?
 
@@ -18,44 +18,54 @@ final class FeedModel {
 
     private let service: FeedService
     private let cache: FeedCache
-    /// Channel IDs the current snapshot was built from.
-    private var snapshotChannels: [String]?
     /// Latest subscriptions requested while a refresh was running.
     private var queued: [Subscription]?
 
     init(service: FeedService, cache: FeedCache) {
         self.service = service
         self.cache = cache
-        snapshot = cache.load()
+        let cached = cache.load()
+        snapshot = cached
+        newVideos = NewVideos(cached)
     }
 
-    /// Refreshes unless the snapshot already covers these channels and is fresh. `force` ignores
-    /// freshness (Refresh button). A request arriving mid-refresh runs once the current one ends.
+    private func show(_ snapshot: FeedSnapshot?) {
+        self.snapshot = snapshot
+        newVideos = NewVideos(snapshot)
+    }
+
+    /// Refreshes unless the snapshot already covers these channels and is fresh, also right after launch.
+    /// `force` ignores freshness (Refresh button). A request arriving mid-refresh runs once the current
+    /// one ends.
     func refresh(_ subscriptions: [Subscription], force: Bool = false) async {
-        let ids = subscriptions.map(\.id)
-        if !force, ids == snapshotChannels, let fetchedAt = snapshot?.fetchedAt,
-           Date.now.timeIntervalSince(fetchedAt) < Double(Self.freshness.components.seconds)
-        {
-            return
-        }
         guard !isRefreshing else {
             queued = subscriptions
             return
         }
+        if !force, snapshot?.isFresh(for: Set(subscriptions.map(\.id))) ?? false {
+            return
+        }
         isRefreshing = true
-        defer { isRefreshing = false }
+        // A task of its own: views cancel theirs when they redraw or disappear, and channels that fail
+        // for that reason must not end up in a feed saved as complete.
+        await Task { await run(subscriptions) }.value
+    }
 
+    private func run(_ subscriptions: [Subscription]) async {
+        defer { isRefreshing = false }
         var next: [Subscription]? = subscriptions
         while let current = next {
             queued = nil
             if current.isEmpty {
-                snapshot = nil
-                snapshotChannels = []
+                show(nil)
             } else {
-                let (fresh, avatars) = await service.refreshWithAvatars(current.map(\.channel), previous: snapshot)
+                let (fresh, avatars) = await service.refreshWithAvatars(
+                    current.map(\.channel),
+                    previous: snapshot,
+                    onPartial: { partial in await self.show(partial) },
+                )
                 if let fresh {
-                    snapshot = fresh
-                    snapshotChannels = current.map(\.id)
+                    show(fresh)
                     lastError = nil
                     try? cache.save(fresh)
                 } else {
@@ -63,7 +73,7 @@ final class FeedModel {
                 }
                 onAvatars?(avatars)
             }
-            next = queued.flatMap { $0.map(\.id) == snapshotChannels ? nil : $0 }
+            next = queued.flatMap { Set($0.map(\.id)) == snapshot?.channels ?? [] ? nil : $0 }
         }
     }
 }

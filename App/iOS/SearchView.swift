@@ -22,14 +22,18 @@ struct SearchView: View {
                 .navigationTitle("Search")
                 .searchable(text: $query, prompt: "Search YouTube")
                 .searchSuggestions {
-                    ForEach(model.suggestions, id: \.self) { suggestion in
-                        Label(suggestion, systemImage: "magnifyingglass")
-                            .searchCompletion(suggestion)
+                    // Suggestions would cover the recent searches, which take their place.
+                    if !query.isEmpty {
+                        ForEach(model.suggestions, id: \.self) { suggestion in
+                            Label(suggestion, systemImage: "magnifyingglass")
+                                .searchCompletion(suggestion)
+                        }
                     }
                 }
                 .onSubmit(of: .search) {
                     let text = query.trimmingCharacters(in: .whitespaces)
                     guard !text.isEmpty else { return }
+                    model.remember(text)
                     Task { await model.search(text) }
                 }
                 .task(id: query) {
@@ -52,9 +56,15 @@ struct SearchView: View {
         }
     }
 
+    private func open(_ channel: ChannelRef) {
+        model.resultOpened()
+        path.append(channel)
+    }
+
     @ViewBuilder
     private var content: some View {
-        if model.searchedQuery == nil, !model.isSearching, model.error == nil {
+        let showsRecent = query.isEmpty && !model.recentSearches.isEmpty
+        if model.searchedQuery == nil, !model.isSearching, model.error == nil, !showsRecent {
             ContentUnavailableView(
                 "Search YouTube",
                 systemImage: "magnifyingglass",
@@ -63,6 +73,9 @@ struct SearchView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if showsRecent {
+                        RecentSearches(model: model) { query = $0 }
+                    }
                     if let error = model.error {
                         ErrorMessage(message: error)
                             .padding(.horizontal)
@@ -73,9 +86,9 @@ struct SearchView: View {
                         ContentUnavailableView.search(text: searched)
                     }
                     if !model.channels.isEmpty {
-                        ChannelRow(channels: model.channels) { path.append($0.ref) }
+                        ChannelRow(channels: model.channels) { open($0.ref) }
                     }
-                    VideoGrid(videos: model.results, onReachEnd: model.loadMore, onOpenChannel: { path.append($0) })
+                    VideoGrid(videos: model.results, onReachEnd: model.loadMore, onOpenChannel: { open($0) }, onPlay: model.resultOpened)
                         .padding(.horizontal)
                     if model.isLoadingMore {
                         ProgressView().frame(maxWidth: .infinity)

@@ -27,6 +27,17 @@ extension ResolveError {
     }
 }
 
+extension SubscriptionBackup.Failure {
+    var userMessage: String {
+        switch self {
+        case .tooLarge: String(localized: "The file is too large (2 MB at most).")
+        case let .tooManySubscriptions(count):
+            String(localized: "The file has \(count) new channels; FooTube can import \(SubscriptionBackup.maxSubscriptions) at most. Nothing was imported.")
+        case .unreadable: String(localized: "This isn't a NewPipe subscriptions.json file.")
+        }
+    }
+}
+
 extension SyncConfigurationError {
     var userMessage: String {
         switch self {

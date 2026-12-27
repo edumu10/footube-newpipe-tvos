@@ -22,6 +22,9 @@ struct SearchView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 48) {
+                    if query.isEmpty, !model.recentSearches.isEmpty {
+                        RecentSearches(model: model) { query = $0 }
+                    }
                     if let error = model.error {
                         ErrorMessage(message: error)
                     }
@@ -31,9 +34,9 @@ struct SearchView: View {
                         ContentUnavailableView.search(text: searchedQuery)
                     }
                     if !model.channels.isEmpty {
-                        ChannelRow(channels: model.channels) { path.append($0.ref) }
+                        ChannelRow(channels: model.channels) { open($0.ref) }
                     }
-                    VideoGrid(videos: model.results, onReachEnd: model.loadMore, onOpenChannel: { path.append($0) })
+                    VideoGrid(videos: model.results, onReachEnd: model.loadMore, onOpenChannel: { open($0) }, onPlay: model.resultOpened)
                     if model.isLoadingMore {
                         ProgressView().frame(maxWidth: .infinity)
                     }
@@ -43,9 +46,14 @@ struct SearchView: View {
             .scrollClipDisabled() // focused lockups lift past the scroll view's edges
             .searchable(text: $query, prompt: "Search YouTube")
             .searchSuggestions {
-                ForEach(model.suggestions, id: \.self) { suggestion in
-                    Text(suggestion).searchCompletion(suggestion)
+                if !query.isEmpty { // the recent searches take their place
+                    ForEach(model.suggestions, id: \.self) { suggestion in
+                        Text(suggestion).searchCompletion(suggestion)
+                    }
                 }
+            }
+            .onSubmit(of: .search) {
+                model.remember(query)
             }
             .task(id: query) {
                 await model.queryChanged(query)
@@ -65,6 +73,11 @@ struct SearchView: View {
                 path.append(ChannelRef(id: id, name: nil))
             }
         }
+    }
+
+    private func open(_ channel: ChannelRef) {
+        model.resultOpened()
+        path.append(channel)
     }
 }
 
