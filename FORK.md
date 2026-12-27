@@ -29,6 +29,8 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Fila sobre las novedades de *Todos* con hasta 10 vídeos empezados, sacados del historial (`ContinueWatching.swift`). *Quitar de Seguir viendo* solo los esconde en ese dispositivo hasta que se vuelven a reproducir.
 - **Función añadida: búsquedas recientes**
    - Con el campo vacío se ven las últimas 10 (`SearchHistory.swift`, solo en el dispositivo). Se guardan al enviar la búsqueda o abrir un resultado.
+- **Función añadida: velocidad por canal**
+   - La velocidad elegida en el menú del reproductor se recuerda para cada canal en ese dispositivo (`ChannelSpeeds.swift`); los directos van siempre a 1x.
 - **Arranque más rápido en *Suscripciones***
    - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.
    - Durante la actualización se muestran los canales según llegan, de 8 en 8 (`FeedService.partialBatch`); los pendientes conservan sus vídeos anteriores.
