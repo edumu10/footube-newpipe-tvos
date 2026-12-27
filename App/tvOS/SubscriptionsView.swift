@@ -138,6 +138,10 @@ private struct ChannelSidebar: View {
 
     var body: some View {
         let current = subscriptions.available(filter)
+        let favorites = subscriptions.subscribedFavorites
+        // Favorites come first; without any there are no titles.
+        let firstFavorite = favorites.isEmpty ? nil : subscriptions.subscriptions.first?.id
+        let firstOther = favorites.isEmpty ? nil : subscriptions.subscriptions.first { !favorites.contains($0.id) }?.id
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 SidebarRow(title: String(localized: "All"), isSelected: current == .all) {
@@ -148,7 +152,7 @@ private struct ChannelSidebar: View {
                         .frame(width: 64, height: 64)
                         .background(.gray.opacity(0.2), in: .circle)
                 }
-                if !subscriptions.subscribedFavorites.isEmpty {
+                if !favorites.isEmpty {
                     SidebarRow(title: String(localized: "Favorites"), isSelected: current == .favorites) {
                         filter = .favorites
                     } icon: {
@@ -160,25 +164,15 @@ private struct ChannelSidebar: View {
                     }
                 }
                 ForEach(subscriptions.subscriptions) { subscription in
-                    let isSelected = current == .channel(subscription.id)
-                    SidebarRow(
-                        title: subscription.name,
-                        isSelected: isSelected,
-                        isFavorite: subscriptions.isFavorite(subscription.id),
-                        opensWhenSelected: true,
-                    ) {
-                        if isSelected {
-                            onOpen(subscription.channel)
-                        } else {
-                            filter = .channel(subscription.id)
+                    // The titles sit inside the rows' own stacks, in one list: a channel that changes
+                    // section keeps its identity, and with it the focus.
+                    VStack(alignment: .leading, spacing: 12) {
+                        if subscription.id == firstFavorite {
+                            SectionTitle(title: "Favorites")
+                        } else if subscription.id == firstOther {
+                            SectionTitle(title: "Other Channels")
                         }
-                    } icon: {
-                        RemoteImage(url: subscription.avatar, size: CGSize(width: 64, height: 64))
-                            .frame(width: 64, height: 64)
-                            .clipShape(.circle)
-                    }
-                    .contextMenu {
-                        ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+                        row(subscription, isSelected: current == .channel(subscription.id))
                     }
                 }
             }
@@ -188,6 +182,41 @@ private struct ChannelSidebar: View {
         }
         .scrollClipDisabled() // focused rows grow past the sidebar's edges
         .focusSection()
+    }
+
+    private func row(_ subscription: Subscription, isSelected: Bool) -> some View {
+        SidebarRow(
+            title: subscription.name,
+            isSelected: isSelected,
+            isFavorite: subscriptions.isFavorite(subscription.id),
+            opensWhenSelected: true,
+        ) {
+            if isSelected {
+                onOpen(subscription.channel)
+            } else {
+                filter = .channel(subscription.id)
+            }
+        } icon: {
+            RemoteImage(url: subscription.avatar, size: CGSize(width: 64, height: 64))
+                .frame(width: 64, height: 64)
+                .clipShape(.circle)
+        }
+        .contextMenu {
+            ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+        }
+    }
+}
+
+/// Title above the favorites and above the other channels. Plain text, so it never takes focus.
+private struct SectionTitle: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Text(title)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.top, 20)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

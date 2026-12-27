@@ -837,6 +837,16 @@
         }
       }
     },
+    "Other Channels": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resto de canales"
+          }
+        }
+      }
+    },
     "Outro": {
       "localizations": {
         "es": {

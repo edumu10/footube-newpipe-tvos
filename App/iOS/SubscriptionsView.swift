@@ -145,6 +145,9 @@ private struct ChannelFilter: View {
 
     var body: some View {
         let current = subscriptions.available(filter)
+        let favorites = subscriptions.subscribedFavorites
+        // A line separates the favorites from the other channels; titles don't fit in the row.
+        let firstOther = favorites.isEmpty ? nil : subscriptions.subscriptions.first { !favorites.contains($0.id) }?.id
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 12) {
                 FilterItem(title: String(localized: "All"), isSelected: current == .all, width: avatarSize + 20) {
@@ -155,7 +158,7 @@ private struct ChannelFilter: View {
                         .frame(width: avatarSize, height: avatarSize)
                         .background(.fill.tertiary, in: .circle)
                 }
-                if !subscriptions.subscribedFavorites.isEmpty {
+                if !favorites.isEmpty {
                     FilterItem(title: String(localized: "Favorites"), isSelected: current == .favorites, width: avatarSize + 20) {
                         filter = current == .favorites ? .all : .favorites
                     } icon: {
@@ -167,24 +170,13 @@ private struct ChannelFilter: View {
                     }
                 }
                 ForEach(subscriptions.subscriptions) { subscription in
-                    let isSelected = current == .channel(subscription.id)
-                    FilterItem(title: subscription.name, isSelected: isSelected, width: avatarSize + 20) {
-                        filter = isSelected ? .all : .channel(subscription.id)
-                    } icon: {
-                        RemoteImage(url: subscription.avatar, size: CGSize(width: avatarSize, height: avatarSize))
-                            .frame(width: avatarSize, height: avatarSize)
-                            .clipShape(.circle)
-                            .overlay(alignment: .bottomTrailing) {
-                                if subscriptions.isFavorite(subscription.id) {
-                                    FavoriteBadge()
-                                        .font(.caption2)
-                                        .padding(3)
-                                        .background(.background, in: .circle)
-                                }
-                            }
-                    }
-                    .contextMenu {
-                        ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+                    HStack(alignment: .top, spacing: 12) {
+                        if subscription.id == firstOther {
+                            Divider()
+                                .frame(height: avatarSize)
+                                .accessibilityHidden(true)
+                        }
+                        item(subscription, isSelected: current == .channel(subscription.id))
                     }
                 }
             }
@@ -192,6 +184,27 @@ private struct ChannelFilter: View {
             .padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func item(_ subscription: Subscription, isSelected: Bool) -> some View {
+        FilterItem(title: subscription.name, isSelected: isSelected, width: avatarSize + 20) {
+            filter = isSelected ? .all : .channel(subscription.id)
+        } icon: {
+            RemoteImage(url: subscription.avatar, size: CGSize(width: avatarSize, height: avatarSize))
+                .frame(width: avatarSize, height: avatarSize)
+                .clipShape(.circle)
+                .overlay(alignment: .bottomTrailing) {
+                    if subscriptions.isFavorite(subscription.id) {
+                        FavoriteBadge()
+                            .font(.caption2)
+                            .padding(3)
+                            .background(.background, in: .circle)
+                    }
+                }
+        }
+        .contextMenu {
+            ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+        }
     }
 }
 
