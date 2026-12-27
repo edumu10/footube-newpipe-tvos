@@ -25,23 +25,37 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab("Subscriptions", systemImage: "person.2", value: .subscriptions) {
+            // Six tabs with icon and name don't fit the tab bar in Spanish: names only, and icons only
+            // for the two everyone knows, like Apple's TV app.
+            Tab(value: .subscriptions) {
                 SubscriptionsView(catalog: catalog, path: path(.subscriptions), onSearch: { selectedTab = .search })
+            } label: {
+                Text("Subscriptions")
             }
-            Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
+            Tab(value: .search, role: .search) {
                 SearchView(catalog: catalog, path: path(.search))
+            } label: {
+                Image(systemName: "magnifyingglass").accessibilityLabel(Text("Search"))
             }
-            Tab("Watch Later", systemImage: "clock", value: .watchLater) {
+            Tab(value: .watchLater) {
                 WatchLaterView(catalog: catalog, path: path(.watchLater))
+            } label: {
+                Text("Watch Later")
             }
-            Tab("Favorite Videos", systemImage: "heart", value: .favoriteVideos) {
+            Tab(value: .favoriteVideos) {
                 FavoriteVideosView(catalog: catalog, path: path(.favoriteVideos))
+            } label: {
+                Text("Favorite Videos")
             }
-            Tab("History", systemImage: "clock.arrow.circlepath", value: .history) {
+            Tab(value: .history) {
                 HistoryView(catalog: catalog, path: path(.history))
+            } label: {
+                Text("History")
             }
-            Tab("Settings", systemImage: "gear", value: .settings) {
+            Tab(value: .settings) {
                 SettingsView(path: $settingsPath)
+            } label: {
+                Image(systemName: "gear").accessibilityLabel(Text("Settings"))
             }
         }
         .environment(playback)
