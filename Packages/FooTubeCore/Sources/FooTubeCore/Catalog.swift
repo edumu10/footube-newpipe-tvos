@@ -146,6 +146,19 @@ public struct Chapter: Hashable, Sendable {
     public let thumbnail: URL?
 }
 
+/// Jumps between chapters ordered by start.
+public extension [Chapter] {
+    /// The first chapter starting after `position`; nil in the last one.
+    func next(after position: Double) -> Chapter? {
+        first { $0.start > position }
+    }
+
+    /// The start of the current chapter or, within its first 3 seconds, the chapter before it.
+    func previous(before position: Double) -> Chapter? {
+        last { $0.start <= position - 3 } ?? first
+    }
+}
+
 /// What the watch page adds to a video: its chapters, its channel and YouTube's related videos.
 public struct VideoDetails: Sendable {
     /// Ordered by start, starts unique; empty when the video has no chapters.

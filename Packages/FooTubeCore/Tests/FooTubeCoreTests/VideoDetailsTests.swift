@@ -24,6 +24,17 @@ struct VideoDetailsTests {
         #expect(chapters.map(\.start) == [0, 60, 300])
     }
 
+    @Test func `next and previous chapter`() {
+        let chapters = [0.0, 60, 300].map { Chapter(title: "\($0)", start: $0, thumbnail: nil) }
+        #expect(chapters.next(after: 0)?.start == 60)
+        #expect(chapters.next(after: 60)?.start == 300, "right after jumping to a chapter")
+        #expect(chapters.next(after: 300) == nil)
+        #expect(chapters.previous(before: 90)?.start == 60, "restarts the current chapter")
+        #expect(chapters.previous(before: 61)?.start == 0)
+        #expect(chapters.previous(before: 1)?.start == 0)
+        #expect([Chapter]().previous(before: 10) == nil)
+    }
+
     @Test func `up next skips the current, watched and live videos`() throws {
         let details = try VideoDetails(chapters: [], channelID: nil, related: [
             video("aaaaaaaaaaa"), // current

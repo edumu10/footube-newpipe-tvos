@@ -61,6 +61,45 @@ struct ContinueWatchingRow: View {
     }
 }
 
+/// The playback queue: Play and Clear, then its videos in order. Selecting one plays it, and the rest
+/// follow; long press moves it to the front or removes it. Nothing while the queue is empty.
+struct QueueRow: View {
+    let onOpenChannel: (ChannelRef) -> Void
+
+    @Environment(PlaybackController.self) private var playback
+    @Environment(QueueModel.self) private var queue
+    @State private var confirmsClear = false
+
+    var body: some View {
+        if !queue.videos.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Queue")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 40) {
+                    Button("Play Queue", systemImage: "play.fill") { playback.playQueue() }
+                    Button("Clear Queue", systemImage: "trash") { confirmsClear = true }
+                }
+                .focusSection()
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 48) {
+                        ForEach(queue.videos) { video in
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel)
+                                .frame(width: 300)
+                        }
+                    }
+                    .padding(.vertical, 24) // room for the focused card's lift and shadow
+                }
+                .scrollClipDisabled()
+                .focusSection()
+            }
+            .confirmationDialog("Clear the queue?", isPresented: $confirmsClear, titleVisibility: .visible) {
+                Button("Clear Queue", role: .destructive) { queue.clear() }
+            }
+        }
+    }
+}
+
 /// One card; reads watch history here so a progress change only redraws this card.
 private struct VideoGridCell: View {
     let video: VideoSummary

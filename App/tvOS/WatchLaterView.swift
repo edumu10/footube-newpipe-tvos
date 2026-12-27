@@ -1,7 +1,8 @@
 import FooTubeCore
 import SwiftUI
 
-/// Videos saved with "Add to Watch Later" (long press on a video), most recently added first.
+/// Videos saved with "Add to Watch Later" (long press on a video), most recently added first,
+/// below the playback queue.
 /// Channels open in this tab's navigation stack, whose `path` the tab owner holds. With sync on, a
 /// Refresh button syncs Watch Later right away, picking up videos bookmarked in a browser.
 struct WatchLaterView: View {
@@ -9,6 +10,7 @@ struct WatchLaterView: View {
     @Binding var path: [ChannelRef]
 
     @Environment(WatchLaterModel.self) private var watchLater
+    @Environment(QueueModel.self) private var queue
     @Environment(SyncModel.self) private var sync
     @State private var isRefreshing = false
     @State private var refreshFailed = false
@@ -16,7 +18,7 @@ struct WatchLaterView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if watchLater.items.isEmpty {
+                if watchLater.items.isEmpty, queue.videos.isEmpty {
                     ContentUnavailableView {
                         Label("Nothing Saved", systemImage: "clock")
                     } description: {
@@ -32,6 +34,12 @@ struct WatchLaterView: View {
                         VStack(alignment: .leading, spacing: 48) {
                             if let error = watchLater.lastError {
                                 ErrorMessage(message: error)
+                            }
+                            QueueRow(onOpenChannel: { path.append($0) })
+                            if !queue.videos.isEmpty, !watchLater.items.isEmpty {
+                                Text("Watch Later")
+                                    .font(.headline)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                             refreshControls
                             VideoGrid(videos: watchLater.items, onOpenChannel: { path.append($0) })
