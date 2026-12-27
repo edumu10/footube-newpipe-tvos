@@ -53,7 +53,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 ## Qué incluye / qué falta frente a NewPipe
 
-Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones, selector de subtítulos y filtro de vídeos completos (sin Shorts) en los canales.
+Ya incluido en el código base: suscripciones locales sin cuenta, feed de novedades, búsqueda con sugerencias y canales, página de canal, SponsorBlock (auto-salto y botón por categoría), capítulos, miniaturas al arrastrar la barra, "Up next", cola de reproducción (Apple TV), reanudar reproducción, historial, "Ver más tarde", sincronización opcional entre dispositivos mediante un Cloudflare Worker propio y ahora importación/exportación de suscripciones, selector de subtítulos y filtro de vídeos completos (sin Shorts) en los canales.
 
 Diferencias principales con NewPipe: no hay descargas locales de vídeo/audio (tvOS puede purgar archivos de la app) y está limitado a H.264 ≤ 1080p / AAC para funcionar también en Apple TV HD (A8).
 

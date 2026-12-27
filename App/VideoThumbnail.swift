@@ -40,8 +40,8 @@ struct VideoThumbnail: View {
     }
 }
 
-/// The long-press menu of a video: "Open <channel>" (when `onOpenChannel` is set), Add to / Remove
-/// from Watch Later and, in that row, Remove from Continue Watching (`onRemove`).
+/// The long-press menu of a video: "Open <channel>" (when `onOpenChannel` is set), on tvOS the
+/// playback queue, Add to / Remove from Watch Later and, in that row, Remove from Continue Watching (`onRemove`).
 struct VideoMenu: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
@@ -55,6 +55,9 @@ struct VideoMenu: View {
                 onOpenChannel(channel)
             }
         }
+        #if os(tvOS)
+            QueueButtons(video: video)
+        #endif
         if watchLater.contains(video.id) {
             Button("Remove from Watch Later", systemImage: "text.badge.minus") {
                 watchLater.toggle(video)
@@ -69,6 +72,26 @@ struct VideoMenu: View {
         }
     }
 }
+
+#if os(tvOS)
+    /// Play Next and Add to Queue, or Remove from Queue once queued.
+    private struct QueueButtons: View {
+        let video: VideoSummary
+
+        @Environment(QueueModel.self) private var queue
+
+        var body: some View {
+            if queue.videos.first?.id != video.id {
+                Button("Play Next", systemImage: "text.insert") { queue.playNext(video) }
+            }
+            if queue.contains(video.id) {
+                Button("Remove from Queue", systemImage: "minus.circle") { queue.remove(video.id) }
+            } else {
+                Button("Add to Queue", systemImage: "text.append") { queue.append(video) }
+            }
+        }
+    }
+#endif
 
 extension WatchHistoryModel {
     /// The progress stripe for VoiceOver (a card's accessibility value); "Watched" is already a

@@ -11,6 +11,7 @@ struct FooTubeApp: App {
     @State private var subscriptions: SubscriptionsModel
     @State private var feed: FeedModel
     @State private var watchLater: WatchLaterModel
+    @State private var queue: QueueModel
     @State private var sync: SyncModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -22,12 +23,14 @@ struct FooTubeApp: App {
         feed.onAvatars = { subscriptions.fillAvatars($0) }
         let watchLater = WatchLaterModel(store: WatchLaterStore())
         let sync = SyncModel(subscriptions: subscriptions, watchLater: watchLater, history: history, settings: settings)
+        let queue = QueueModel()
         let playback = PlaybackController(
             resolver: YouTubeKitResolver(),
             catalog: Self.catalog,
             sponsorBlock: SponsorBlockClient(),
             history: history,
             settings: settings,
+            queue: queue,
         )
         playback.onPlayerClosed = { sync.playerClosed() }
         _watchHistory = State(initialValue: history)
@@ -35,6 +38,7 @@ struct FooTubeApp: App {
         _subscriptions = State(initialValue: subscriptions)
         _feed = State(initialValue: feed)
         _watchLater = State(initialValue: watchLater)
+        _queue = State(initialValue: queue)
         _sync = State(initialValue: sync)
         _playback = State(initialValue: playback)
     }
@@ -44,6 +48,7 @@ struct FooTubeApp: App {
             RootView(catalog: Self.catalog, playback: playback, subscriptions: subscriptions, feed: feed)
                 .environment(watchHistory)
                 .environment(watchLater)
+                .environment(queue)
                 .environment(settings)
                 .environment(sync)
         }
