@@ -34,3 +34,12 @@ struct FavoriteBadge: View {
             .accessibilityLabel(Text("Favorite"))
     }
 }
+
+/// Marks a channel with recent videos that aren't watched yet.
+struct NewVideosBadge: View {
+    var body: some View {
+        Image(systemName: "circle.fill")
+            .foregroundStyle(.blue)
+            .accessibilityLabel(Text("New videos"))
+    }
+}

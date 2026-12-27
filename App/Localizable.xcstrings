@@ -697,6 +697,16 @@
         }
       }
     },
+    "New videos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vídeos nuevos"
+          }
+        }
+      }
+    },
     "NewPipe Backup": {
       "localizations": {
         "es": {

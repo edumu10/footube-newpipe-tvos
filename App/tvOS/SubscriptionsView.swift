@@ -135,10 +135,13 @@ private struct ChannelSidebar: View {
     let onOpen: (ChannelRef) -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
+    @Environment(FeedModel.self) private var feed
+    @Environment(WatchHistoryModel.self) private var watchHistory
 
     var body: some View {
         let current = subscriptions.available(filter)
         let favorites = subscriptions.subscribedFavorites
+        let withNew = feed.newVideos.channelIDs { watchHistory.isWatched($0) } // once for all channels
         // Favorites come first; without any there are no titles.
         let firstFavorite = favorites.isEmpty ? nil : subscriptions.subscriptions.first?.id
         let firstOther = favorites.isEmpty ? nil : subscriptions.subscriptions.first { !favorites.contains($0.id) }?.id
@@ -172,7 +175,7 @@ private struct ChannelSidebar: View {
                         } else if subscription.id == firstOther {
                             SectionTitle(title: "Other Channels")
                         }
-                        row(subscription, isSelected: current == .channel(subscription.id))
+                        row(subscription, isSelected: current == .channel(subscription.id), hasNew: withNew.contains(subscription.id))
                     }
                 }
             }
@@ -184,11 +187,12 @@ private struct ChannelSidebar: View {
         .focusSection()
     }
 
-    private func row(_ subscription: Subscription, isSelected: Bool) -> some View {
+    private func row(_ subscription: Subscription, isSelected: Bool, hasNew: Bool) -> some View {
         SidebarRow(
             title: subscription.name,
             isSelected: isSelected,
             isFavorite: subscriptions.isFavorite(subscription.id),
+            hasNew: hasNew,
             opensWhenSelected: true,
         ) {
             if isSelected {
@@ -224,6 +228,7 @@ private struct SidebarRow<Icon: View>: View {
     let title: String
     let isSelected: Bool
     var isFavorite = false
+    var hasNew = false
     /// Selecting the row again opens a page: a chevron instead of the checkmark.
     var opensWhenSelected = false
     let action: () -> Void
@@ -238,6 +243,10 @@ private struct SidebarRow<Icon: View>: View {
                     .fontWeight(isSelected ? .semibold : .regular)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if hasNew {
+                    NewVideosBadge()
+                        .font(.system(size: 14))
+                }
                 if isFavorite {
                     FavoriteBadge()
                         .font(.caption)

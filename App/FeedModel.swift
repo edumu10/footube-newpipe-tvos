@@ -10,6 +10,8 @@ final class FeedModel {
     static let freshness: Duration = .seconds(600)
 
     private(set) var snapshot: FeedSnapshot?
+    /// Recent uploads in `snapshot`, for the mark of channels with something new.
+    private(set) var newVideos: NewVideos
     private(set) var isRefreshing = false
     private(set) var lastError: String?
 
@@ -26,7 +28,14 @@ final class FeedModel {
     init(service: FeedService, cache: FeedCache) {
         self.service = service
         self.cache = cache
-        snapshot = cache.load()
+        let cached = cache.load()
+        snapshot = cached
+        newVideos = NewVideos(cached)
+    }
+
+    private func show(_ snapshot: FeedSnapshot?) {
+        self.snapshot = snapshot
+        newVideos = NewVideos(snapshot)
     }
 
     /// Refreshes unless the snapshot already covers these channels and is fresh. `force` ignores
@@ -49,12 +58,12 @@ final class FeedModel {
         while let current = next {
             queued = nil
             if current.isEmpty {
-                snapshot = nil
+                show(nil)
                 snapshotChannels = []
             } else {
                 let (fresh, avatars) = await service.refreshWithAvatars(current.map(\.channel), previous: snapshot)
                 if let fresh {
-                    snapshot = fresh
+                    show(fresh)
                     snapshotChannels = Set(current.map(\.id))
                     lastError = nil
                     try? cache.save(fresh)

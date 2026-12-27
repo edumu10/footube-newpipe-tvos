@@ -140,12 +140,15 @@ private struct ChannelFilter: View {
     let onOpen: (ChannelRef) -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
+    @Environment(FeedModel.self) private var feed
+    @Environment(WatchHistoryModel.self) private var watchHistory
 
     @ScaledMetric(relativeTo: .caption) private var avatarSize: CGFloat = 56
 
     var body: some View {
         let current = subscriptions.available(filter)
         let favorites = subscriptions.subscribedFavorites
+        let withNew = feed.newVideos.channelIDs { watchHistory.isWatched($0) } // once for all channels
         // A line separates the favorites from the other channels; titles don't fit in the row.
         let firstOther = favorites.isEmpty ? nil : subscriptions.subscriptions.first { !favorites.contains($0.id) }?.id
         ScrollView(.horizontal) {
@@ -176,7 +179,7 @@ private struct ChannelFilter: View {
                                 .frame(height: avatarSize)
                                 .accessibilityHidden(true)
                         }
-                        item(subscription, isSelected: current == .channel(subscription.id))
+                        item(subscription, isSelected: current == .channel(subscription.id), hasNew: withNew.contains(subscription.id))
                     }
                 }
             }
@@ -186,7 +189,7 @@ private struct ChannelFilter: View {
         .scrollIndicators(.hidden)
     }
 
-    private func item(_ subscription: Subscription, isSelected: Bool) -> some View {
+    private func item(_ subscription: Subscription, isSelected: Bool, hasNew: Bool) -> some View {
         FilterItem(title: subscription.name, isSelected: isSelected, width: avatarSize + 20) {
             filter = isSelected ? .all : .channel(subscription.id)
         } icon: {
@@ -197,6 +200,14 @@ private struct ChannelFilter: View {
                     if subscriptions.isFavorite(subscription.id) {
                         FavoriteBadge()
                             .font(.caption2)
+                            .padding(3)
+                            .background(.background, in: .circle)
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if hasNew {
+                        NewVideosBadge()
+                            .font(.system(size: 10))
                             .padding(3)
                             .background(.background, in: .circle)
                     }
