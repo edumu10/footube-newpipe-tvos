@@ -43,3 +43,14 @@ struct NewVideosBadge: View {
             .accessibilityLabel(Text("New videos"))
     }
 }
+
+/// Header button of the Favorites filter: shows or hides its watched videos.
+struct FavoritesWatchedButton: View {
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatched = true
+
+    var body: some View {
+        Button(hideWatched ? LocalizedStringKey("Show Watched") : LocalizedStringKey("Hide Watched")) {
+            hideWatched.toggle()
+        }
+    }
+}

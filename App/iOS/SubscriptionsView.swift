@@ -13,6 +13,7 @@ struct SubscriptionsView: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites = true
     @State private var path: [ChannelRef] = []
     /// Selection in the row above the feed. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
@@ -65,9 +66,14 @@ struct SubscriptionsView: View {
         return subscriptions.subscriptions.first { $0.id == id }
     }
 
+    /// The filter's videos, watched ones included.
+    private var allVideos: [VideoSummary] {
+        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? []
+    }
+
     private var videos: [VideoSummary] {
-        (feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? [])
-            .filter { !(hideWatched && watchHistory.isWatched($0.id)) }
+        guard current.hidesWatched(general: hideWatched, inFavorites: hideWatchedInFavorites) else { return allVideos }
+        return allVideos.filter { !watchHistory.isWatched($0.id) }
     }
 
     private var feedList: some View {
@@ -90,8 +96,14 @@ struct SubscriptionsView: View {
                         Text("No recent videos from \(selected.name) in the feed.")
                             .foregroundStyle(.secondary)
                     } else if current == .favorites, videos.isEmpty, !feed.isRefreshing {
-                        Text("No recent videos from your favorites in the feed.")
-                            .foregroundStyle(.secondary)
+                        Group {
+                            if allVideos.isEmpty {
+                                Text("No recent videos from your favorites in the feed.")
+                            } else {
+                                Text("You've watched all recent videos from your favorites.")
+                            }
+                        }
+                        .foregroundStyle(.secondary)
                     }
                     VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
                         .id(current) // a new filter starts with fresh cards
@@ -123,10 +135,17 @@ struct SubscriptionsView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Opens the channel"))
             }
-            if let fetchedAt = feed.snapshot?.fetchedAt {
-                Text("Updated \(fetchedAt, format: .relative(presentation: .named))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                if let fetchedAt = feed.snapshot?.fetchedAt {
+                    Text("Updated \(fetchedAt, format: .relative(presentation: .named))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if current == .favorites {
+                    Spacer()
+                    FavoritesWatchedButton()
+                        .font(.footnote)
+                }
             }
         }
     }

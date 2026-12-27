@@ -14,6 +14,7 @@ struct SubscriptionsView: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites = true
     /// Sidebar selection. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
 
@@ -68,9 +69,14 @@ struct SubscriptionsView: View {
         return subscriptions.subscriptions.first { $0.id == id }
     }
 
+    /// The filter's videos, watched ones included.
+    private var allVideos: [VideoSummary] {
+        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? []
+    }
+
     private var videos: [VideoSummary] {
-        (feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? [])
-            .filter { !(hideWatched && watchHistory.isWatched($0.id)) }
+        guard current.hidesWatched(general: hideWatched, inFavorites: hideWatchedInFavorites) else { return allVideos }
+        return allVideos.filter { !watchHistory.isWatched($0.id) }
     }
 
     private var feedColumn: some View {
@@ -87,8 +93,14 @@ struct SubscriptionsView: View {
                     Text("No recent videos from \(selected.name) in the feed.")
                         .foregroundStyle(.secondary)
                 } else if current == .favorites, videos.isEmpty, !feed.isRefreshing {
-                    Text("No recent videos from your favorites in the feed.")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if allVideos.isEmpty {
+                            Text("No recent videos from your favorites in the feed.")
+                        } else {
+                            Text("You've watched all recent videos from your favorites.")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
             }
@@ -96,6 +108,7 @@ struct SubscriptionsView: View {
             .padding(.horizontal, 60)
         }
         .scrollClipDisabled() // focused cards lift past the scroll view's edges
+        .focusSection() // without cards, moving right from any sidebar row still reaches the header
     }
 
     private var header: some View {
@@ -116,6 +129,9 @@ struct SubscriptionsView: View {
             Spacer()
             if let selected {
                 Button("Open Channel") { path.append(selected.channel) }
+            }
+            if current == .favorites {
+                FavoritesWatchedButton()
             }
             Button("Refresh") {
                 Task { await feed.refresh(subscriptions.subscriptions, force: true) }

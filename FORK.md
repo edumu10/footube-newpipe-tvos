@@ -19,6 +19,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
 - **Función añadida: canales favoritos**
    - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
+   - El filtro *Favoritos* oculta los vídeos vistos con su propio botón (*Mostrar vistos* / *Ocultar vistos*), aparte del ajuste general.
    - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).

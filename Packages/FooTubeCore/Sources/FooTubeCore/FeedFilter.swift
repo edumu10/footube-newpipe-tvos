@@ -17,6 +17,14 @@ public enum FeedFilter: Hashable, Sendable {
     }
 }
 
+public extension FeedFilter {
+    /// Whether watched videos are left out: Favorites has its own switch, everything else follows the
+    /// general setting.
+    func hidesWatched(general: Bool, inFavorites: Bool) -> Bool {
+        self == .favorites ? inFavorites : general
+    }
+}
+
 /// Text form for `@AppStorage`, so the filter is remembered on this device.
 extension FeedFilter: RawRepresentable {
     private static let channelPrefix = "channel:"

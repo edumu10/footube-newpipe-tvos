@@ -567,6 +567,16 @@
         }
       }
     },
+    "Hide Watched": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar vistos"
+          }
+        }
+      }
+    },
     "Hide Watched Videos": {
       "localizations": {
         "es": {
@@ -1133,6 +1143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar botón Omitir"
+          }
+        }
+      }
+    },
+    "Show Watched": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar vistos"
           }
         }
       }
@@ -1733,6 +1753,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visto"
+          }
+        }
+      }
+    },
+    "You've watched all recent videos from your favorites.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya has visto todos los vídeos recientes de tus favoritos."
           }
         }
       }
