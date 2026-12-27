@@ -10,6 +10,8 @@ final class SubscriptionsModel {
     private(set) var subscriptions: [Subscription] = []
     /// IDs of the channels listed first. `subscriptions` is already in that order.
     private(set) var favorites: Set<String> = []
+    /// The same IDs in the user's order.
+    private var favoriteOrder: [String] = []
     private(set) var lastError: String?
 
     /// Called after this model changed the store (`SyncModel` schedules a round).
@@ -22,7 +24,8 @@ final class SubscriptionsModel {
     init(store: SubscriptionStore, favoriteStore: FavoriteChannels = FavoriteChannels()) {
         self.store = store
         self.favoriteStore = favoriteStore
-        favorites = favoriteStore.ids()
+        favoriteStore.migrate(store.channels())
+        readFavorites()
         readChannels()
     }
 
@@ -56,11 +59,27 @@ final class SubscriptionsModel {
 
     private func setFavorite(_ isFavorite: Bool, for channelID: String) {
         favoriteStore.set(isFavorite, for: channelID)
-        favorites = favoriteStore.ids()
+        readFavorites()
+    }
+
+    /// Whether the favorite has another one before (-1) or after it (1).
+    func canMoveFavorite(_ channelID: String, by offset: Int) -> Bool {
+        FavoriteChannels.moved(channelID, by: offset, in: favoriteOrder, visible: subscribedFavorites) != nil
+    }
+
+    func moveFavorite(_ channelID: String, by offset: Int) {
+        favoriteStore.move(channelID, by: offset, visible: subscribedFavorites)
+        readFavorites()
+        readChannels()
+    }
+
+    private func readFavorites() {
+        favoriteOrder = favoriteStore.ordered()
+        favorites = Set(favoriteOrder)
     }
 
     private func readChannels() {
-        subscriptions = FavoriteChannels.favoritesFirst(store.channels(), favorites: favorites)
+        subscriptions = FavoriteChannels.favoritesFirst(store.channels(), order: favoriteOrder)
     }
 
     func toggle(_ channel: ChannelRef, avatar: URL?) {

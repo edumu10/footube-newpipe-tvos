@@ -17,7 +17,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 
 ## Features
 
-- **Subscriptions** without an account: a feed of the latest uploads from your channels, newest first, with a sidebar to filter by channel (select the channel again to open its page); the last filter is remembered. Mark channels as favorites with a long press to list them first and to get a Favorites filter with only their videos; favorites stay on each device. Videos you've watched are left out (Settings can show them).
+- **Subscriptions** without an account: a feed of the latest uploads from your channels, newest first, with a sidebar to filter by channel (select the channel again to open its page); the last filter is remembered. Mark channels as favorites with a long press to list them first and to get a Favorites filter with only their videos (the same menu reorders them); a dot marks channels with unwatched videos from the last 7 days; favorites stay on each device. Videos you've watched are left out (Settings can show them).
 - **Search** with suggestions while you type; results include matching channels.
 - **Channel pages** with the channel's handle, subscriber and video counts, its description, all uploads and a Subscribe button. Members-only videos are hidden.
 - **Native player** (`AVPlayerViewController`): Siri Remote scrubbing, the info panel, original audio track, subtitles off by default.

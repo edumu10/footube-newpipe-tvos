@@ -153,6 +153,7 @@ private struct ChannelSidebar: View {
     @Environment(SubscriptionsModel.self) private var subscriptions
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
+    @FocusState private var focusedID: String?
 
     var body: some View {
         let current = subscriptions.available(filter)
@@ -221,8 +222,18 @@ private struct ChannelSidebar: View {
                 .frame(width: 64, height: 64)
                 .clipShape(.circle)
         }
+        .focused($focusedID, equals: subscription.id)
         .contextMenu {
-            ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+            ChannelMenu(channel: subscription.channel, onOpen: onOpen, onMove: { keepFocus(on: subscription.id) })
+        }
+    }
+
+    /// The focus stays on a channel that changed places. Set again once the menu has closed, because
+    /// closing it can leave the focus on the row that took the old place.
+    private func keepFocus(on channelID: String) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            focusedID = channelID
         }
     }
 }

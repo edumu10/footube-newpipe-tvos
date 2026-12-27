@@ -5,24 +5,53 @@ import SwiftUI
 struct ChannelMenu: View {
     let channel: ChannelRef
     let onOpen: (ChannelRef) -> Void
+    /// Called after the channel changed its place in the list.
+    var onMove: () -> Void = {}
+
+    @Environment(SubscriptionsModel.self) private var subscriptions
 
     var body: some View {
         Button("Open Channel", systemImage: "person.crop.rectangle") { onOpen(channel) }
-        FavoriteButton(channelID: channel.id)
+        // Channels are a column on Apple TV and a row on iPhone and iPad.
+        #if os(tvOS)
+            moveButton("Move Up", systemImage: "arrow.up", by: -1)
+            moveButton("Move Down", systemImage: "arrow.down", by: 1)
+        #else
+            moveButton("Move Left", systemImage: "arrow.left", by: -1)
+            moveButton("Move Right", systemImage: "arrow.right", by: 1)
+        #endif
+        FavoriteButton(channelID: channel.id, onChange: onMove)
+    }
+
+    /// Only for favorites that can move that way.
+    @ViewBuilder
+    private func moveButton(_ title: LocalizedStringKey, systemImage: String, by offset: Int) -> some View {
+        if subscriptions.canMoveFavorite(channel.id, by: offset) {
+            Button(title, systemImage: systemImage) {
+                subscriptions.moveFavorite(channel.id, by: offset)
+                onMove()
+            }
+        }
     }
 }
 
 struct FavoriteButton: View {
     let channelID: String
+    var onChange: () -> Void = {}
 
     @Environment(SubscriptionsModel.self) private var subscriptions
 
     var body: some View {
         if subscriptions.isFavorite(channelID) {
-            Button("Remove from Favorites", systemImage: "star.slash") { subscriptions.toggleFavorite(channelID) }
+            Button("Remove from Favorites", systemImage: "star.slash", action: toggle)
         } else {
-            Button("Add to Favorites", systemImage: "star") { subscriptions.toggleFavorite(channelID) }
+            Button("Add to Favorites", systemImage: "star", action: toggle)
         }
+    }
+
+    private func toggle() {
+        subscriptions.toggleFavorite(channelID)
+        onChange()
     }
 }
 
