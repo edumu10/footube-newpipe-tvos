@@ -102,4 +102,23 @@ struct FeedTests {
         try cache.save(snapshot)
         #expect(cache.load() == snapshot)
     }
+
+    @Test func `the cache keeps the channels, and one written without them still loads`() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "feedcache-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = FeedCache(directory: directory)
+        let snapshot = FeedSnapshot(fetchedAt: .now, items: [video("aaaaaaaaaaa", "1 day ago")], channels: ["A", "B"])
+        try cache.save(snapshot)
+        #expect(cache.load()?.channels == ["A", "B"])
+
+        let file = directory.appending(path: "feed.json")
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
+        var json = try #require(object as? [String: Any])
+        json["channels"] = nil
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+        let old = try #require(cache.load())
+        #expect(old.items == snapshot.items)
+        #expect(old.channels == nil)
+        #expect(!old.isFresh(for: ["A", "B"]))
+    }
 }

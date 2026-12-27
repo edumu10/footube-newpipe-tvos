@@ -112,6 +112,76 @@ struct FeedServiceTests {
         #expect(next.videos(from: "B") == snapshot.videos(from: "B"))
     }
 
+    /// Collects partial results.
+    private actor Partials {
+        private(set) var snapshots: [FeedSnapshot] = []
+
+        func add(_ snapshot: FeedSnapshot) {
+            snapshots.append(snapshot)
+        }
+    }
+
+    @Test func `partial results keep the videos of pending channels and drop removed ones`() async throws {
+        let ids = (0 ..< FeedService.partialBatch + 2).map { "C\($0)" }
+        func videoID(_ prefix: String, _ index: Int) -> String {
+            prefix + String(format: "%010d", index)
+        }
+        let old = ids.indices.map { video(videoID("a", $0), channel: ids[$0], "2 days ago") }
+        let previous = FeedSnapshot(
+            fetchedAt: .distantPast,
+            items: old + [video("zzzzzzzzzzz", channel: "removed", "3 days ago")],
+            channels: Set(ids + ["removed"]),
+        )
+        let uploads = Dictionary(uniqueKeysWithValues: ids.indices.map { (ids[$0], [video(videoID("b", $0), channel: ids[$0], "1 hour ago")]) })
+        // The last channel answers long after the others.
+        let last = try #require(ids.last)
+        let service = FeedService(catalog: FakeChannels(uploads: uploads, delays: [last: .seconds(1)]))
+        let partials = Partials()
+        let result = await service.refreshWithAvatars(
+            ids.map { ChannelRef(id: $0, name: $0) },
+            previous: previous,
+            onPartial: { await partials.add($0) },
+        )
+
+        let partial = try #require(await partials.snapshots.first)
+        #expect(await partials.snapshots.count == 1)
+        #expect(partial.channels == nil)
+        #expect(!partial.isFresh(for: Set(ids)))
+        #expect(partial.fetchedAt == previous.fetchedAt)
+        #expect(partial.videos(from: last).map(\.id.rawValue) == [videoID("a", ids.count - 1)])
+        #expect(partial.items.count == ids.count)
+        #expect(partial.items.filter { $0.published == "1 hour ago" }.count == FeedService.partialBatch)
+        #expect(partial.videos(from: "removed").isEmpty)
+
+        let complete = try #require(result.snapshot)
+        #expect(complete.channels == Set(ids))
+        #expect(complete.items.map(\.id.rawValue) == ids.indices.map { videoID("b", $0) })
+    }
+
+    @Test func `no partial results when every channel fails`() async {
+        let ids = (0 ..< FeedService.partialBatch * 2).map { "C\($0)" }
+        let partials = Partials()
+        let result = await FeedService(catalog: FakeChannels(uploads: [:], failing: Set(ids))).refreshWithAvatars(
+            ids.map { ChannelRef(id: $0, name: $0) },
+            onPartial: { await partials.add($0) },
+        )
+        #expect(result.snapshot == nil)
+        #expect(await partials.snapshots.isEmpty)
+    }
+
+    @Test func `a recent complete feed of the same channels is fresh`() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func snapshot(age: Double, channels: Set<String>?) -> FeedSnapshot {
+            FeedSnapshot(fetchedAt: now.addingTimeInterval(-age), items: [], channels: channels)
+        }
+        #expect(snapshot(age: 599, channels: ["A", "B"]).isFresh(for: ["B", "A"], now: now))
+        #expect(!snapshot(age: 600, channels: ["A", "B"]).isFresh(for: ["A", "B"], now: now))
+        #expect(!snapshot(age: 5, channels: ["A", "B"]).isFresh(for: ["A"], now: now))
+        #expect(!snapshot(age: 5, channels: ["A"]).isFresh(for: ["A", "B"], now: now))
+        #expect(!snapshot(age: 5, channels: nil).isFresh(for: ["A"], now: now))
+        #expect(!snapshot(age: -3600, channels: ["A"]).isFresh(for: ["A"], now: now))
+    }
+
     @Test func `equal ages follow channel order, not completion order`() async throws {
         // A finishes last, but is listed first.
         let catalog = FakeChannels(

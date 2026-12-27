@@ -25,6 +25,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
    - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
+- **Arranque más rápido en *Suscripciones***
+   - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.
+   - Durante la actualización se muestran los canales según llegan, de 8 en 8 (`FeedService.partialBatch`); los pendientes conservan sus vídeos anteriores.
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.
    - `App/tvOS/ChannelView.swift` y `App/iOS/ChannelView.swift` filtran por defecto y ofrecen el interruptor *Full Videos Only* (`DevicePreference.fullVideosOnlyInChannel`).
