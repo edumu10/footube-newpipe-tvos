@@ -27,17 +27,50 @@ struct VideoGrid: View {
     }
 }
 
+/// "Continue Watching": started videos in a horizontal row; selecting one resumes it. Nothing while
+/// there are none.
+struct ContinueWatchingRow: View {
+    let onOpenChannel: (ChannelRef) -> Void
+
+    @Environment(WatchHistoryModel.self) private var watchHistory
+
+    var body: some View {
+        let videos = watchHistory.continueWatching
+        if !videos.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Continue Watching")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 48) {
+                        ForEach(videos) { video in
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel) {
+                                watchHistory.removeFromContinueWatching(video.id)
+                            }
+                            .frame(width: 300)
+                        }
+                    }
+                    .padding(.vertical, 24) // room for the focused card's lift and shadow
+                }
+                .scrollClipDisabled()
+            }
+            .focusSection()
+        }
+    }
+}
+
 /// One card; reads watch history here so a progress change only redraws this card.
 private struct VideoGridCell: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
+    var onRemove: (() -> Void)?
 
     @Environment(PlaybackController.self) private var playback
     @Environment(WatchHistoryModel.self) private var watchHistory
 
     var body: some View {
         card.contextMenu {
-            VideoMenu(video: video, onOpenChannel: onOpenChannel)
+            VideoMenu(video: video, onOpenChannel: onOpenChannel, onRemove: onRemove)
         } preview: {
             // An opaque preview of exactly the thumbnail; the default preview snapshots the
             // whole card (thumbnail and text) onto a platter.

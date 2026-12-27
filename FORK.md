@@ -25,6 +25,8 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
    - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
+- **Función añadida: *Seguir viendo***
+   - Fila sobre las novedades de *Todos* con hasta 10 vídeos empezados, sacados del historial (`ContinueWatching.swift`). *Quitar de Seguir viendo* solo los esconde en ese dispositivo hasta que se vuelven a reproducir.
 - **Arranque más rápido en *Suscripciones***
    - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.
    - Durante la actualización se muestran los canales según llegan, de 8 en 8 (`FeedService.partialBatch`); los pendientes conservan sus vídeos anteriores.

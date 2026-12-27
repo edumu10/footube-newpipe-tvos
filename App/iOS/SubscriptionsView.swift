@@ -88,6 +88,9 @@ struct SubscriptionsView: View {
                         ErrorMessage(message: error)
                     }
                     header
+                    if current == .all {
+                        ContinueWatchingRow(onOpenChannel: { path.append($0) })
+                    }
                     if feed.snapshot == nil, feed.isRefreshing {
                         // First load only; later refreshes show the system pull-to-refresh spinner.
                         ProgressView().frame(maxWidth: .infinity)

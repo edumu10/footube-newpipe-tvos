@@ -25,10 +25,42 @@ struct VideoGrid: View {
     }
 }
 
+/// "Continue Watching": started videos in a horizontal row; selecting one resumes it. Nothing while
+/// there are none.
+struct ContinueWatchingRow: View {
+    let onOpenChannel: (ChannelRef) -> Void
+
+    @Environment(WatchHistoryModel.self) private var watchHistory
+
+    var body: some View {
+        let videos = watchHistory.continueWatching
+        if !videos.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Continue Watching")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 16) {
+                        ForEach(videos) { video in
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel) {
+                                watchHistory.removeFromContinueWatching(video.id)
+                            }
+                            .frame(width: 240)
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+}
+
 /// One card; reads watch history here so a progress change only redraws this card.
 private struct VideoGridCell: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
+    var onRemove: (() -> Void)?
 
     @Environment(PlaybackController.self) private var playback
     @Environment(WatchHistoryModel.self) private var watchHistory
@@ -47,7 +79,7 @@ private struct VideoGridCell: View {
         .buttonStyle(.plain)
         .accessibilityValue(watchHistory.progressDescription(for: video.id))
         .contextMenu {
-            VideoMenu(video: video, onOpenChannel: onOpenChannel)
+            VideoMenu(video: video, onOpenChannel: onOpenChannel, onRemove: onRemove)
         }
     }
 }

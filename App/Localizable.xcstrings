@@ -327,6 +327,16 @@
         }
       }
     },
+    "Continue Watching": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir viendo"
+          }
+        }
+      }
+    },
     "Copy your NewPipe subscriptions.json to this Apple TV, or export the channels saved here in the same format. No Google account and no cloud service involved.": {
       "localizations": {
         "es": {
@@ -1043,6 +1053,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Remove from Continue Watching": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de Seguir viendo"
           }
         }
       }

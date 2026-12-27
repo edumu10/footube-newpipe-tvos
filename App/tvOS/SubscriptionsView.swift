@@ -86,6 +86,9 @@ struct SubscriptionsView: View {
                     ErrorMessage(message: error)
                 }
                 header
+                if current == .all {
+                    ContinueWatchingRow(onOpenChannel: { path.append($0) })
+                }
                 if let error = feed.lastError {
                     ErrorMessage(message: error)
                 }
