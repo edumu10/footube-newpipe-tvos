@@ -18,7 +18,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - `App/tvOS/PlayerView.swift` añade el menú *Subtítulos* a la barra de reproducción (solo se ve al mostrar los controles); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
    - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
 - **Función añadida: canales favoritos**
-   - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero.
+   - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
    - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.

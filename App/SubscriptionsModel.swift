@@ -39,6 +39,16 @@ final class SubscriptionsModel {
         favorites.contains(channelID)
     }
 
+    /// Favorites that are still subscribed: sync can remove a channel and leave its mark behind.
+    var subscribedFavorites: Set<String> {
+        favorites.intersection(subscriptions.map(\.id))
+    }
+
+    /// `filter`, or `.all` when its channel or the last favorite is gone.
+    func available(_ filter: FeedFilter) -> FeedFilter {
+        filter.available(channels: Set(subscriptions.map(\.id)), favorites: subscribedFavorites)
+    }
+
     func toggleFavorite(_ channelID: String) {
         setFavorite(!isFavorite(channelID), for: channelID)
         readChannels()

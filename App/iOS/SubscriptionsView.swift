@@ -14,8 +14,8 @@ struct SubscriptionsView: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
     @State private var path: [ChannelRef] = []
-    /// Channel filter; nil is "All".
-    @State private var selectedID: String?
+    /// Selection in the row above the feed.
+    @State private var filter = FeedFilter.all
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -40,25 +40,36 @@ struct SubscriptionsView: View {
             .task(id: Set(subscriptions.subscriptions.map(\.id))) {
                 await feed.refresh(subscriptions.subscriptions)
             }
+            .onChange(of: subscriptions.subscribedFavorites.isEmpty) { _, isEmpty in
+                // Marking a favorite again later must not bring the filter back.
+                if isEmpty, filter == .favorites { filter = .all }
+            }
             .navigationDestination(for: ChannelRef.self) { channel in
                 ChannelView(catalog: catalog, channel: channel)
             }
         }
     }
 
-    /// The selected channel; nil for "All", also after unsubscribing from the selected channel.
+    /// The filter in effect: "All" after unsubscribing from the selected channel.
+    private var current: FeedFilter {
+        subscriptions.available(filter)
+    }
+
+    /// The selected channel; nil for "All" and "Favorites".
     private var selected: Subscription? {
-        selectedID.flatMap { id in subscriptions.subscriptions.first { $0.id == id } }
+        guard case let .channel(id) = current else { return nil }
+        return subscriptions.subscriptions.first { $0.id == id }
     }
 
     private var videos: [VideoSummary] {
-        (feed.snapshot?.videos(from: selected?.id) ?? []).filter { !(hideWatched && watchHistory.isWatched($0.id)) }
+        (feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? [])
+            .filter { !(hideWatched && watchHistory.isWatched($0.id)) }
     }
 
     private var feedList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ChannelFilter(selectedID: $selectedID, onOpen: { path.append($0) })
+                ChannelFilter(filter: $filter, onOpen: { path.append($0) })
                 VStack(alignment: .leading, spacing: 16) {
                     if let error = subscriptions.lastError {
                         ErrorMessage(message: error)
@@ -74,9 +85,12 @@ struct SubscriptionsView: View {
                     if let selected, videos.isEmpty, !feed.isRefreshing {
                         Text("No recent videos from \(selected.name) in the feed.")
                             .foregroundStyle(.secondary)
+                    } else if current == .favorites, videos.isEmpty, !feed.isRefreshing {
+                        Text("No recent videos from your favorites in the feed.")
+                            .foregroundStyle(.secondary)
                     }
                     VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
-                        .id(selected?.id) // a new filter starts with fresh cards
+                        .id(current) // a new filter starts with fresh cards
                 }
                 .padding(.horizontal)
             }
@@ -114,10 +128,11 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All" plus one avatar per subscribed channel in a horizontal row, favorites first; tapping one filters the
-/// feed, a long press opens its page or marks it as a favorite.
+/// "All", "Favorites" (once there is one) and one avatar per subscribed channel in a horizontal row,
+/// favorites first; tapping one filters the feed, a long press on a channel opens its page or marks it
+/// as a favorite.
 private struct ChannelFilter: View {
-    @Binding var selectedID: String?
+    @Binding var filter: FeedFilter
     let onOpen: (ChannelRef) -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
@@ -125,19 +140,32 @@ private struct ChannelFilter: View {
     @ScaledMetric(relativeTo: .caption) private var avatarSize: CGFloat = 56
 
     var body: some View {
+        let current = subscriptions.available(filter)
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 12) {
-                FilterItem(title: String(localized: "All"), isSelected: selectedID == nil, width: avatarSize + 20) {
-                    selectedID = nil
+                FilterItem(title: String(localized: "All"), isSelected: current == .all, width: avatarSize + 20) {
+                    filter = .all
                 } icon: {
                     Image(systemName: "square.grid.2x2")
                         .font(.title3)
                         .frame(width: avatarSize, height: avatarSize)
                         .background(.fill.tertiary, in: .circle)
                 }
+                if !subscriptions.subscribedFavorites.isEmpty {
+                    FilterItem(title: String(localized: "Favorites"), isSelected: current == .favorites, width: avatarSize + 20) {
+                        filter = current == .favorites ? .all : .favorites
+                    } icon: {
+                        Image(systemName: "star.fill")
+                            .font(.title3)
+                            .foregroundStyle(.yellow)
+                            .frame(width: avatarSize, height: avatarSize)
+                            .background(.fill.tertiary, in: .circle)
+                    }
+                }
                 ForEach(subscriptions.subscriptions) { subscription in
-                    FilterItem(title: subscription.name, isSelected: selectedID == subscription.id, width: avatarSize + 20) {
-                        selectedID = selectedID == subscription.id ? nil : subscription.id
+                    let isSelected = current == .channel(subscription.id)
+                    FilterItem(title: subscription.name, isSelected: isSelected, width: avatarSize + 20) {
+                        filter = isSelected ? .all : .channel(subscription.id)
                     } icon: {
                         RemoteImage(url: subscription.avatar, size: CGSize(width: avatarSize, height: avatarSize))
                             .frame(width: avatarSize, height: avatarSize)

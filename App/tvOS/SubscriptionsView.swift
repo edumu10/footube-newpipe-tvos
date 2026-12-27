@@ -14,8 +14,8 @@ struct SubscriptionsView: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
-    /// Sidebar selection; nil is "All".
-    @State private var selectedID: String?
+    /// Sidebar selection.
+    @State private var filter = FeedFilter.all
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,15 +33,19 @@ struct SubscriptionsView: View {
                     }
                 } else {
                     HStack(alignment: .top, spacing: 0) {
-                        ChannelSidebar(selectedID: $selectedID, onOpen: { path.append($0) })
+                        ChannelSidebar(filter: $filter, onOpen: { path.append($0) })
                             .frame(width: 460)
                         feedColumn
-                            .id(selected?.id) // a new filter starts at the top
+                            .id(current) // a new filter starts at the top
                     }
                 }
             }
             .task(id: Set(subscriptions.subscriptions.map(\.id))) {
                 await feed.refresh(subscriptions.subscriptions)
+            }
+            .onChange(of: subscriptions.subscribedFavorites.isEmpty) { _, isEmpty in
+                // Marking a favorite again later must not bring the filter back.
+                if isEmpty, filter == .favorites { filter = .all }
             }
             .navigationDestination(for: ChannelRef.self) { channel in
                 ChannelView(catalog: catalog, channel: channel)
@@ -49,13 +53,20 @@ struct SubscriptionsView: View {
         }
     }
 
-    /// The selected channel; nil for "All", also after unsubscribing from the selected channel.
+    /// The filter in effect: "All" after unsubscribing from the selected channel.
+    private var current: FeedFilter {
+        subscriptions.available(filter)
+    }
+
+    /// The selected channel; nil for "All" and "Favorites".
     private var selected: Subscription? {
-        selectedID.flatMap { id in subscriptions.subscriptions.first { $0.id == id } }
+        guard case let .channel(id) = current else { return nil }
+        return subscriptions.subscriptions.first { $0.id == id }
     }
 
     private var videos: [VideoSummary] {
-        (feed.snapshot?.videos(from: selected?.id) ?? []).filter { !(hideWatched && watchHistory.isWatched($0.id)) }
+        (feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? [])
+            .filter { !(hideWatched && watchHistory.isWatched($0.id)) }
     }
 
     private var feedColumn: some View {
@@ -71,6 +82,9 @@ struct SubscriptionsView: View {
                 if let selected, videos.isEmpty, !feed.isRefreshing {
                     Text("No recent videos from \(selected.name) in the feed.")
                         .foregroundStyle(.secondary)
+                } else if current == .favorites, videos.isEmpty, !feed.isRefreshing {
+                    Text("No recent videos from your favorites in the feed.")
+                        .foregroundStyle(.secondary)
                 }
                 VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
             }
@@ -84,6 +98,8 @@ struct SubscriptionsView: View {
         HStack(spacing: 32) {
             if let selected {
                 Text(selected.name).font(.headline)
+            } else if current == .favorites {
+                Text("Favorites").font(.headline)
             } else {
                 Text("Latest").font(.headline)
             }
@@ -105,30 +121,42 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All" plus one row per subscribed channel, favorites first. Selecting the selected channel again
-/// opens its page (its row shows a chevron), so the page is reachable without going up to the header;
-/// a long press offers that and the favorite mark for any row. Selecting (not just focusing) a row
-/// filters the feed, so
-/// moving left from the feed into the sidebar never changes the filter by accident.
+/// "All", "Favorites" (once there is one) and one row per subscribed channel, favorites first.
+/// Selecting the selected channel again opens its page (its row shows a chevron), so the page is
+/// reachable without going up to the header; a long press on a channel offers that and the favorite
+/// mark. Selecting (not just focusing) a row filters the feed, so moving left from the feed into the
+/// sidebar never changes the filter by accident.
 private struct ChannelSidebar: View {
-    @Binding var selectedID: String?
+    @Binding var filter: FeedFilter
     let onOpen: (ChannelRef) -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
 
     var body: some View {
+        let current = subscriptions.available(filter)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                SidebarRow(title: String(localized: "All"), isSelected: selectedID == nil) {
-                    selectedID = nil
+                SidebarRow(title: String(localized: "All"), isSelected: current == .all) {
+                    filter = .all
                 } icon: {
                     Image(systemName: "square.grid.2x2")
                         .font(.title3)
                         .frame(width: 64, height: 64)
                         .background(.gray.opacity(0.2), in: .circle)
                 }
+                if !subscriptions.subscribedFavorites.isEmpty {
+                    SidebarRow(title: String(localized: "Favorites"), isSelected: current == .favorites) {
+                        filter = .favorites
+                    } icon: {
+                        Image(systemName: "star.fill")
+                            .font(.title3)
+                            .foregroundStyle(.yellow)
+                            .frame(width: 64, height: 64)
+                            .background(.gray.opacity(0.2), in: .circle)
+                    }
+                }
                 ForEach(subscriptions.subscriptions) { subscription in
-                    let isSelected = selectedID == subscription.id
+                    let isSelected = current == .channel(subscription.id)
                     SidebarRow(
                         title: subscription.name,
                         isSelected: isSelected,
@@ -138,7 +166,7 @@ private struct ChannelSidebar: View {
                         if isSelected {
                             onOpen(subscription.channel)
                         } else {
-                            selectedID = subscription.id
+                            filter = .channel(subscription.id)
                         }
                     } icon: {
                         RemoteImage(url: subscription.avatar, size: CGSize(width: 64, height: 64))

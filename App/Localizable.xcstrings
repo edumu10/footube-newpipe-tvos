@@ -99,12 +99,6 @@
     },
     "Add to Favorites": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zu Favoriten hinzufügen"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -495,16 +489,20 @@
     },
     "Favorite": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Favorit"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Favorito"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoritos"
           }
         }
       }
@@ -739,6 +737,16 @@
         }
       }
     },
+    "No recent videos from your favorites in the feed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay vídeos recientes de tus favoritos en las novedades."
+          }
+        }
+      }
+    },
     "Non-music section": {
       "localizations": {
         "es": {
@@ -961,12 +969,6 @@
     },
     "Remove from Favorites": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus Favoriten entfernen"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -1467,12 +1469,6 @@
     },
     "This Apple TV has no address on your home network. Connect it to Wi-Fi or Ethernet and open this page again.": {
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Apple TV hat keine Adresse in deinem Heimnetz. Verbinde es mit WLAN oder Ethernet und öffne diese Seite erneut."
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
