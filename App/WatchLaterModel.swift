@@ -25,6 +25,12 @@ final class WatchLaterModel {
         items = store.items()
     }
 
+    /// Reads the store again and schedules a sync after a restored backup changed it.
+    func reloadAndNotifyChange() {
+        reload()
+        onLocalChange?()
+    }
+
     func contains(_ id: VideoID) -> Bool {
         items.contains { $0.id == id }
     }

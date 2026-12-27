@@ -56,12 +56,15 @@ public enum SubscriptionBackup {
         case tooLarge(bytes: Int)
         case tooManySubscriptions(count: Int)
         case unreadable(detail: String)
+        /// An `AppBackup` written by a newer FooTube.
+        case newerFormat(Int)
 
         public var httpStatus: Int {
             switch self {
             case .tooLarge: 413
             case .tooManySubscriptions: 422
             case .unreadable: 400
+            case .newerFormat: 409
             }
         }
 
@@ -70,12 +73,19 @@ public enum SubscriptionBackup {
             case let .tooLarge(bytes): "Payload too large (\(bytes) bytes)"
             case let .tooManySubscriptions(count): "Too many new channels (\(count), at most \(maxSubscriptions))"
             case let .unreadable(detail): "Unreadable backup: \(detail)"
+            case let .newerFormat(format): "Backup has format \(format), newer than this build"
             }
         }
     }
 
     /// Writes the channels in a format NewPipe, PipePipe and similar clients can import.
     public static func encode(_ channels: [Subscription]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(file(channels))
+    }
+
+    static func file(_ channels: [Subscription]) -> File {
         let entries = channels.map { channel in
             Entry(
                 service_id: 0,
@@ -83,10 +93,7 @@ public enum SubscriptionBackup {
                 name: channel.name,
             )
         }
-        let file = File(app_version: "0.1.0", app_version_int: 1, subscriptions: entries)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(file)
+        return File(app_version: "0.1.0", app_version_int: 1, subscriptions: entries)
     }
 
     /// Reads a NewPipe-compatible backup. Invalid entries are skipped rather than failing the whole

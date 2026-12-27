@@ -26,8 +26,8 @@ public struct Subscription: Identifiable, Codable, Hashable, Sendable {
 /// running. A few hundred channels fit comfortably. Unsubscribing leaves a removal marker that the
 /// readers hide, so another device's sync can't bring the channel back.
 public struct SubscriptionStore: SyncableStore {
-    private let defaults: UserDefaults
-    private let now: @Sendable () -> Date
+    let defaults: UserDefaults
+    let now: @Sendable () -> Date
     private let key = "subscriptions.v2"
     private let legacyKey = "subscriptions.v1"
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "storage")
@@ -102,6 +102,18 @@ public struct SubscriptionStore: SyncableStore {
         var document = document()
         guard let index = document.entries.firstIndex(where: { $0.id == channelID && $0.removedAt == nil }) else { return }
         document.entries[index].mark(isFavorite, at: SyncCoding.timestamp(now()))
+        try save(document)
+    }
+
+    /// For `AppBackup`: marks the subscribed ones of these channels as favorites too, in one write.
+    func addFavorites(_ channelIDs: Set<String>) throws {
+        var document = document()
+        let date = SyncCoding.timestamp(now())
+        for index in document.entries.indices {
+            let entry = document.entries[index]
+            guard entry.removedAt == nil, entry.isFavorite != true, channelIDs.contains(entry.id) else { continue }
+            document.entries[index].mark(true, at: date)
+        }
         try save(document)
     }
 

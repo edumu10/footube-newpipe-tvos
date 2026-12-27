@@ -72,6 +72,21 @@ public struct WatchLaterStore: SyncableStore {
         }
     }
 
+    /// For `AppBackup`: adds the missing videos in their place by date, the newest ones if not all fit.
+    /// They count as changed now, so neither an earlier removal nor sync takes them out again.
+    func restore(_ backup: [AppBackup.SavedVideo]) throws -> AppBackup.Added {
+        var document = document()
+        let date = SyncCoding.timestamp(now())
+        var seen = Set(document.entries.filter { $0.removedAt == nil }.map(\.video.id))
+        let room = max(Self.capacity - seen.count, 0)
+        let missing = backup.sorted { $0.addedAt > $1.addedAt }.filter { seen.insert($0.video.id).inserted }
+        let records = missing.prefix(room).map { WatchLaterRecord(video: $0.video, addedAt: SyncMerge.clamp($0.addedAt, now: date), changedAt: date) }
+        let added = Set(records.map(\.video.id))
+        document.entries.removeAll { added.contains($0.video.id) }
+        try save(WatchLaterDocument(entries: document.entries + records))
+        return AppBackup.Added(count: records.count, leftOut: missing.count - records.count)
+    }
+
     /// For sync: every entry including removal markers. Migrates `watchLater.v1` on first use: the
     /// n-th video gets `addedAt` n seconds before the migration, which keeps the order.
     public func document() -> WatchLaterDocument {

@@ -22,7 +22,13 @@ public struct ChannelSpeeds {
         defaults.set(speeds, forKey: key)
     }
 
-    private func stored() -> [String: Double] {
+    /// For `AppBackup`: the backup's speeds win; other channels keep theirs.
+    func restore(_ backup: [String: Double]) {
+        defaults.set(stored().merging(backup.filter { Self.isValid(Float($0.value)) }) { $1 }, forKey: key)
+    }
+
+    /// By channel ID.
+    func stored() -> [String: Double] {
         defaults.dictionary(forKey: key) as? [String: Double] ?? [:]
     }
 

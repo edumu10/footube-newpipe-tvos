@@ -6,8 +6,8 @@ import os
 import Darwin
 #endif
 
-/// Minimal HTTP/1.1 exchange for transferring `subscriptions.json` with a phone or Mac on the same
-/// Wi-Fi. Used on Apple TV because tvOS has no document picker or file sharing UI.
+/// Minimal HTTP/1.1 exchange for transferring backups (`AppBackup`, `subscriptions.json`) with a phone or
+/// computer on the same Wi-Fi. Used on Apple TV because tvOS has no document picker or file sharing UI.
 ///
 /// The URL carries a random 128-bit token and the listener exists only while the transfer page is
 /// open (and stops after 10 minutes). It binds to an ephemeral port on all local interfaces and
@@ -26,13 +26,22 @@ public enum BackupHTTP {
         case error(status: Int, message: String)
     }
 
-    /// The page for people (`BackupPage`); the file is next to it.
+    /// The page for people (`BackupPage`); the files are next to it.
     public static func pagePath(token: String) -> String {
         "/\(token)/"
     }
 
     public static func filePath(token: String) -> String {
         "/\(token)/subscriptions.json"
+    }
+
+    /// The full backup, see `AppBackup`.
+    public static func backupPath(token: String) -> String {
+        "/\(token)/backup.json"
+    }
+
+    private static func isKnown(_ path: String, token: String) -> Bool {
+        [pagePath(token: token), filePath(token: token), backupPath(token: token)].contains(path)
     }
 
     /// Bytes of request line and headers accepted; browsers send well under 4 KB.
@@ -59,7 +68,7 @@ public enum BackupHTTP {
         let path = String(parts[1])
         let headers = parseHeaders(lines.dropFirst())
 
-        guard path == pagePath(token: token) || path == filePath(token: token) else {
+        guard isKnown(path, token: token) else {
             return .error(status: 404, message: "Not Found")
         }
         let lengthHeader = headers["content-length"]
@@ -92,16 +101,16 @@ public enum BackupHTTP {
     }
 
     /// Produces the full HTTP response for a parsed request. GET returns the transfer page or, on the
-    /// file's path, the current subscriptions; POST (on either) merges a NewPipe-compatible backup.
-    /// Every other method gets 405.
+    /// files' paths, the full backup or just the subscriptions; POST (on any) restores either file. The
+    /// backup covers `store` and the lists and settings next to it. Every other method gets 405.
     @MainActor
     public static func handle(
         _ request: Request,
         token: String,
         store: SubscriptionStore,
-        onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)? = nil,
+        onImport: (@MainActor (AppBackup.Result) -> Void)? = nil,
     ) -> Data {
-        guard request.path == pagePath(token: token) || request.path == filePath(token: token) else {
+        guard isKnown(request.path, token: token) else {
             return response(status: 404, body: Data("Not Found".utf8))
         }
         switch request.method {
@@ -114,12 +123,14 @@ public enum BackupHTTP {
             )
         case "GET":
             do {
-                let data = try store.exportBackupJSON()
+                let isFull = request.path == backupPath(token: token)
+                let data = try isFull ? AppBackup(store).export() : store.exportBackupJSON()
+                let name = isFull ? "footube-\(Date.now.formatted(.iso8601.year().month().day())).json" : "subscriptions.json"
                 return response(
                     status: 200,
                     body: data,
                     contentType: "application/json; charset=utf-8",
-                    extraHeaders: ["Content-Disposition": "attachment; filename=\"subscriptions.json\""],
+                    extraHeaders: ["Content-Disposition": "attachment; filename=\"\(name)\""],
                 )
             } catch {
                 log.error("export failed: \(error.localizedDescription, privacy: .public)")
@@ -127,8 +138,13 @@ public enum BackupHTTP {
             }
         case "POST":
             do {
-                let result = try store.importBackupJSON(request.body)
-                let summary = BackupSummary(imported: result.channels.count, skipped: result.skipped)
+                let result = try AppBackup(store).restore(request.body)
+                let summary = BackupSummary(
+                    imported: result.channels.count,
+                    skipped: result.skipped,
+                    videos: result.videos,
+                    leftOut: result.leftOut,
+                )
                 let body = (try? JSONEncoder().encode(summary)) ?? Data("{}".utf8)
                 onImport?(result)
                 log.info("imported \(result.channels.count, privacy: .public) channels, skipped \(result.skipped, privacy: .public)")
@@ -167,6 +183,9 @@ public enum BackupHTTP {
     private struct BackupSummary: Encodable {
         let imported: Int
         let skipped: Int
+        /// Absent for a file with only subscriptions.
+        let videos: Int?
+        let leftOut: Int
     }
 
     private static func reasonPhrase(_ status: Int) -> String {
@@ -175,6 +194,7 @@ public enum BackupHTTP {
         case 400: "Bad Request"
         case 404: "Not Found"
         case 405: "Method Not Allowed"
+        case 409: "Conflict"
         case 413: "Payload Too Large"
         case 422: "Unprocessable Content"
         case 431: "Request Header Fields Too Large"
@@ -183,7 +203,7 @@ public enum BackupHTTP {
     }
 }
 
-/// A short-lived local HTTP listener that serves and accepts `subscriptions.json`. Observable, because
+/// A short-lived local HTTP listener that serves and accepts backups. Observable, because
 /// `port` (and so `urls`) is only known once the listener is ready, after `start()` returned.
 @MainActor
 @Observable
@@ -197,7 +217,7 @@ public final class SubscriptionBackupServer {
 
     /// Called on the main actor after a successful POST import, so the app can refresh its UI and
     /// schedule a sync round.
-    @ObservationIgnored public var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
+    @ObservationIgnored public var onImport: (@MainActor (AppBackup.Result) -> Void)?
 
     public private(set) var port: UInt16?
 
@@ -321,7 +341,7 @@ private final class ConnectionHandler {
     private let idleTimeout: Duration
     private var idleTask: Task<Void, Never>?
     var onFinished: (@MainActor (ConnectionHandler) -> Void)?
-    var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
+    var onImport: (@MainActor (AppBackup.Result) -> Void)?
 
     init(connection: NWConnection, token: String, store: SubscriptionStore, idleTimeout: Duration) {
         self.idleTimeout = idleTimeout
