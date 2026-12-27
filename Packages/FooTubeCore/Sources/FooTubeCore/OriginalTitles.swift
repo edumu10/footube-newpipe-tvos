@@ -1,12 +1,16 @@
 import Foundation
+import NaturalLanguage
 import os
 
-/// Video titles as their uploader wrote them. YouTube translates titles in every list (browse,
-/// search, related) into the request language, and no list request can turn that off; only per-video
-/// endpoints return the original. Lookup order: oEmbed (about 0.6 KB), then the WEB player's
+/// Chooses the title to show for each video. Originals in English or the device language stay as their
+/// uploader wrote them; titles in other languages are shown in the device language, else in English,
+/// else as uploaded, depending on the translations the video has. YouTube translates titles in every list (browse, search, related) into
+/// the request language, and no list request can turn that off or name the original's language; only
+/// per-video endpoints return the original. Lookup order: oEmbed (about 0.6 KB), then the WEB player's
 /// `videoDetails.title` for videos oEmbed can't describe (embedding disabled, live or upcoming).
 /// Found titles are kept in memory and in a Caches file (titles rarely change; a purged file only
-/// costs lookups); a failed lookup keeps the list's title and is tried again next time.
+/// costs lookups); a failed lookup keeps the list's title and is tried again next time. The English
+/// title is looked up, and kept, only for videos that need it.
 public actor OriginalTitles {
     public static let shared = OriginalTitles()
 
@@ -22,31 +26,52 @@ public actor OriginalTitles {
     private let baseURL: URL
     private let file: URL?
     private let timeout: Duration
+    private let listLanguage: String
+    private let isForeign: @Sendable (String) -> Bool
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "titles")
     /// Insertion order, oldest first, for eviction; `titles` holds the same keys.
     private var order: [VideoID] = []
     private var titles: [VideoID: String] = [:]
+    /// English titles of videos in `titles`; the original where YouTube has no English one.
+    private var englishTitles: [VideoID: String] = [:]
     private var loaded = false
 
-    /// `file` nil keeps titles in memory only.
+    /// `file` nil keeps titles in memory only. `listLanguage` is the language code lists are
+    /// requested in (nil: the device's); `isForeign` tells whether an original title needs a translation
+    /// (nil: guessed from the text).
     public init(
         session: URLSession = .shared,
         baseURL: URL = URL(string: "https://www.youtube.com")!,
         file: URL? = URL.cachesDirectory.appending(path: "original-titles.json"),
         timeout: Duration = .seconds(5),
+        listLanguage: String? = nil,
+        isForeign: (@Sendable (String) -> Bool)? = nil,
     ) {
         self.session = session
         self.baseURL = baseURL
         self.file = file
         self.timeout = timeout
+        let language = listLanguage ?? InnerTubeCatalog.requestLanguage
+        self.listLanguage = language
+        self.isForeign = isForeign ?? { Self.isForeign($0, listLanguage: language) }
     }
 
-    /// `videos` in the same order, each with its original title where one was found.
-    public func originals(for videos: [VideoSummary]) async -> [VideoSummary] {
+    /// True only for a title clearly in a language other than English and `listLanguage`. Short titles
+    /// full of names are often guessed wrong; when in doubt a title stays as it is.
+    static func isForeign(_ title: String, listLanguage: String) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(title)
+        let guesses = recognizer.languageHypotheses(withMaximum: 5)
+        let familiar = guesses.filter { ["en", listLanguage].contains(String($0.key.rawValue.prefix { $0 != "-" })) }
+        return (guesses.values.max() ?? 0) >= 0.6 && familiar.values.reduce(0, +) < 0.2
+    }
+
+    /// `videos` in the same order, each with the title to show (see `OriginalTitles`).
+    public func preferred(for videos: [VideoSummary]) async -> [VideoSummary] {
         loadIfNeeded()
         let missing = [VideoID](Set(videos.map(\.id).filter { titles[$0] == nil }))
         if !missing.isEmpty {
-            let found = await lookUp(missing)
+            let found = await lookUp(missing, with: Self.title)
             for (id, title) in found where titles[id] == nil {
                 titles[id] = title
                 order.append(id)
@@ -55,11 +80,36 @@ public actor OriginalTitles {
                 evictAndSave()
             }
         }
-        return videos.map { video in titles[video.id].map { video.retitled($0) } ?? video }
+        let foreign = Set(videos.filter { video in titles[video.id].map(isForeign) ?? false }.map(\.id))
+        await findEnglishTitles(for: videos.filter { foreign.contains($0.id) })
+        return videos.map { video in
+            guard let original = titles[video.id] else { return video }
+            guard foreign.contains(video.id) else { return video.retitled(original) }
+            // A list title that differs from the original is a translation into the device language.
+            return original == video.title ? video.retitled(englishTitles[video.id] ?? original) : video
+        }
     }
 
-    /// Original titles for `ids`, at most `concurrency` lookups at a time; failures are left out.
-    private func lookUp(_ ids: [VideoID]) async -> [VideoID: String] {
+    /// Looks up the English titles still missing for those of `videos` (all foreign) that the list
+    /// couldn't translate.
+    private func findEnglishTitles(for videos: [VideoSummary]) async {
+        guard listLanguage != "en" else { return }
+        let missing = Set(videos.filter { titles[$0.id] == $0.title && englishTitles[$0.id] == nil }.map(\.id))
+        guard !missing.isEmpty else { return }
+        let found = await lookUp([VideoID](missing), with: Self.englishTitle)
+        // An entry evicted meanwhile would leave an English title that nothing removes.
+        for (id, title) in found where titles[id] != nil {
+            englishTitles[id] = title
+        }
+        if !found.isEmpty {
+            evictAndSave()
+        }
+    }
+
+    private typealias Lookup = @Sendable (VideoID, URLSession, URL, Duration) async -> String?
+
+    /// Titles for `ids` from `lookup`, at most `concurrency` at a time; failures are left out.
+    private func lookUp(_ ids: [VideoID], with lookup: @escaping Lookup) async -> [VideoID: String] {
         let session = session
         let baseURL = baseURL
         let timeout = timeout
@@ -68,7 +118,7 @@ public actor OriginalTitles {
             func enqueue() {
                 guard let id = pending.next() else { return }
                 group.addTask {
-                    await (id, Self.title(of: id, session: session, baseURL: baseURL, timeout: timeout))
+                    await (id, lookup(id, session, baseURL, timeout))
                 }
             }
             for _ in 0 ..< Self.concurrency {
@@ -79,7 +129,7 @@ public actor OriginalTitles {
                 if let title {
                     found[id] = title
                 } else {
-                    logger.debug("no original title for \(id, privacy: .private(mask: .hash))")
+                    logger.debug("no title found for \(id, privacy: .private(mask: .hash))")
                 }
                 enqueue()
             }
@@ -87,7 +137,7 @@ public actor OriginalTitles {
         }
     }
 
-    private static func title(of id: VideoID, session: URLSession, baseURL: URL, timeout: Duration) async -> String? {
+    @Sendable private static func title(of id: VideoID, session: URLSession, baseURL: URL, timeout: Duration) async -> String? {
         if let title = await oEmbedTitle(of: id, session: session, baseURL: baseURL, timeout: timeout) {
             return title
         }
@@ -110,7 +160,25 @@ public actor OriginalTitles {
     }
 
     static func playerTitle(of id: VideoID, session: URLSession, baseURL: URL, timeout: Duration) async -> String? {
-        var components = URLComponents(url: baseURL.appending(path: "youtubei/v1/player"), resolvingAgainstBaseURL: false)
+        guard let request = innerTubeRequest("player", id: id, baseURL: baseURL, timeout: timeout) else { return nil }
+        struct Player: Decodable {
+            struct Details: Decodable {
+                let videoId: String?
+                let title: String?
+            }
+
+            let videoDetails: Details?
+        }
+        return await fetch(request, session: session) { data in
+            let details = try JSONDecoder().decode(Player.self, from: data).videoDetails
+            // Without the matching ID the answer is about another video (or none), not this one.
+            return details?.videoId == id.rawValue ? details?.title : nil
+        }
+    }
+
+    /// A request in English about one video to InnerTube's `endpoint`, as the WEB client.
+    private static func innerTubeRequest(_ endpoint: String, id: VideoID, baseURL: URL, timeout: Duration) -> URLRequest? {
+        var components = URLComponents(url: baseURL.appending(path: "youtubei/v1/\(endpoint)"), resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "prettyPrint", value: "false")]
         guard let url = components?.url else { return nil }
         var request = URLRequest(url: url)
@@ -132,19 +200,58 @@ public actor OriginalTitles {
             let videoId: String
         }
         request.httpBody = try? JSONEncoder().encode(Body(videoId: id.rawValue))
-        struct Player: Decodable {
-            struct Details: Decodable {
-                let videoId: String?
-                let title: String?
-            }
+        return request
+    }
 
-            let videoDetails: Details?
-        }
+    /// The title on the English watch page: the English translation, or the original without one. The
+    /// field mask cuts the answer from about 400 KB to the title alone.
+    @Sendable private static func englishTitle(of id: VideoID, session: URLSession, baseURL: URL, timeout: Duration) async -> String? {
+        guard var request = innerTubeRequest("next", id: id, baseURL: baseURL, timeout: timeout) else { return nil }
+        request.setValue(
+            "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer.title",
+            forHTTPHeaderField: "X-Goog-FieldMask",
+        )
         return await fetch(request, session: session) { data in
-            let details = try JSONDecoder().decode(Player.self, from: data).videoDetails
-            // Without the matching ID the answer is about another video (or none), not this one.
-            return details?.videoId == id.rawValue ? details?.title : nil
+            let contents = try JSONDecoder().decode(WatchPage.self, from: data)
+                .contents.twoColumnWatchNextResults.results.results.contents
+            return contents.compactMap(\.videoPrimaryInfoRenderer).first?.title.runs.map(\.text).joined()
         }
+    }
+
+    private struct WatchPage: Decodable {
+        struct Contents: Decodable {
+            let twoColumnWatchNextResults: Columns
+        }
+
+        struct Columns: Decodable {
+            let results: Results
+        }
+
+        struct Results: Decodable {
+            let results: Items
+        }
+
+        struct Items: Decodable {
+            let contents: [Item]
+        }
+
+        struct Item: Decodable {
+            let videoPrimaryInfoRenderer: Info?
+        }
+
+        struct Info: Decodable {
+            let title: Title
+        }
+
+        struct Title: Decodable {
+            let runs: [Run]
+        }
+
+        struct Run: Decodable {
+            let text: String
+        }
+
+        let contents: Contents
     }
 
     /// `decode` applied to a 200 response; nil for any failure or an empty title.
@@ -159,6 +266,8 @@ public actor OriginalTitles {
     private struct Entry: Codable {
         let id: VideoID
         let title: String
+        /// Absent until it was needed, and in files written before this field existed.
+        let english: String?
     }
 
     private func loadIfNeeded() {
@@ -168,6 +277,7 @@ public actor OriginalTitles {
               let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return }
         for entry in entries where titles[entry.id] == nil {
             titles[entry.id] = entry.title
+            englishTitles[entry.id] = entry.english
             order.append(entry.id)
         }
     }
@@ -176,11 +286,12 @@ public actor OriginalTitles {
         if order.count > Self.capacity {
             for id in order.prefix(order.count - Self.capacity) {
                 titles[id] = nil
+                englishTitles[id] = nil
             }
             order.removeFirst(order.count - Self.capacity)
         }
         guard let file else { return }
-        let entries = order.compactMap { id in titles[id].map { Entry(id: id, title: $0) } }
+        let entries = order.compactMap { id in titles[id].map { Entry(id: id, title: $0, english: englishTitles[id]) } }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(entries).write(to: file, options: .atomic)
@@ -193,6 +304,6 @@ public actor OriginalTitles {
 extension VideoSummary {
     /// The same video with another title.
     func retitled(_ title: String) -> VideoSummary {
-        VideoSummary(id: id, title: title, channel: channel, duration: duration, viewCount: viewCount, published: published, thumbnail: thumbnail)
+        VideoSummary(id: id, title: title, channel: channel, duration: duration, viewCount: viewCount, published: published, thumbnail: thumbnail, isShort: isShort)
     }
 }
