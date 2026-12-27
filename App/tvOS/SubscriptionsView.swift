@@ -218,6 +218,13 @@ private struct ChannelSidebar: View {
             .padding(.trailing, 20)
         }
         .scrollClipDisabled() // focused rows grow past the sidebar's edges
+        // The tab bar stays while this list scrolls: cut the rows off at the safe area's top edge, below
+        // the bar. The other edges stay open for focused rows and down to the screen's bottom.
+        .mask {
+            Rectangle()
+                .padding(.horizontal, -60)
+                .padding(.bottom, -200)
+        }
         .focusSection()
         .groupPrompts($groupPrompt)
     }
