@@ -4,14 +4,15 @@ import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
 /// SponsorBlock skip buttons use its `contextualActions`; the queue, chapters and subtitles are menus in
-/// the transport bar, so nothing stays over the video; chapters are also the item's navigation markers;
-/// "Up next" is the system content proposal at the end, unless the queue goes on.
+/// the transport bar, next to the favorite button, so nothing stays over the video; chapters are also
+/// the item's navigation markers; "Up next" is the system content proposal at the end, unless the queue goes on.
 struct PlayerView: UIViewControllerRepresentable {
     let session: PlayerSession
     let playback: PlaybackController
+    let favoriteVideos: FavoriteVideosModel
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(session: session, playback: playback)
+        Coordinator(session: session, playback: playback, favoriteVideos: favoriteVideos)
     }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
@@ -37,13 +38,15 @@ struct PlayerView: UIViewControllerRepresentable {
     final class Coordinator: NSObject, @MainActor AVPlayerViewControllerDelegate {
         let session: PlayerSession
         private let playback: PlaybackController
+        private let favoriteVideos: FavoriteVideosModel
         private var observation: NSKeyValueObservation?
         /// The proposal is answered once (the countdown and a button press can race).
         private var answeredProposal = false
 
-        init(session: PlayerSession, playback: PlaybackController) {
+        init(session: PlayerSession, playback: PlaybackController, favoriteVideos: FavoriteVideosModel) {
             self.session = session
             self.playback = playback
+            self.favoriteVideos = favoriteVideos
         }
 
         func observe(_ controller: AVPlayerViewController) {
@@ -74,19 +77,19 @@ struct PlayerView: UIViewControllerRepresentable {
             } ?? []
         }
 
-        /// Keeps the transport bar's menus (queue, chapters, subtitles; each only if it has entries) up
-        /// to date. Separate from the skip action, so a segment starting never rebuilds a menu that is
-        /// open; for the same reason the chapter menu doesn't mark the current chapter.
+        /// Keeps the transport bar's menus (queue, chapters, subtitles; each only if it has entries) and
+        /// favorite button up to date. Separate from the skip action, so a segment starting never rebuilds
+        /// a menu that is open; for the same reason the chapter menu doesn't mark the current chapter.
         func trackMenus(in controller: AVPlayerViewController) {
-            let menus = withObservationTracking {
-                [queueMenu(), chapterMenu(), subtitleMenu()]
+            let items: [UIMenuElement?] = withObservationTracking {
+                [queueMenu(), chapterMenu(), subtitleMenu(), favoriteAction()]
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
                     self?.trackMenus(in: controller)
                 }
             }
-            controller.transportBarCustomMenuItems = menus.compactMap(\.self)
+            controller.transportBarCustomMenuItems = items.compactMap(\.self)
         }
 
         /// The queued videos, next one first; choosing one plays it right away.
@@ -145,6 +148,20 @@ struct PlayerView: UIViewControllerRepresentable {
                 image: UIImage(systemName: selectedID == nil ? "captions.bubble" : "captions.bubble.fill"),
                 children: [off] + choices,
             )
+        }
+
+        /// A heart, filled while the video is a favorite; nil when played by ID only (no title to list).
+        private func favoriteAction() -> UIMenuElement? {
+            guard let video = session.video else { return nil }
+            let isFavorite = favoriteVideos.contains(video.id)
+            return UIAction(
+                title: isFavorite ? String(localized: "Remove from Favorite Videos") : String(localized: "Add to Favorite Videos"),
+                image: UIImage(systemName: isFavorite ? "heart.fill" : "heart"),
+            ) { [favoriteVideos, playback] _ in
+                if let message = favoriteVideos.toggle(video) {
+                    playback.fail(message)
+                }
+            }
         }
 
         /// Replaces the current video.

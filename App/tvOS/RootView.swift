@@ -4,13 +4,14 @@ import SwiftUI
 /// Tabs plus the shared full-screen player and resolve/failure banner.
 struct RootView: View {
     enum TabID: Hashable {
-        case subscriptions, search, watchLater, history, settings
+        case subscriptions, search, watchLater, favoriteVideos, history, settings
     }
 
     let catalog: any Catalog
     @State var playback: PlaybackController
     @State var subscriptions: SubscriptionsModel
     @State var feed: FeedModel
+    @State private var favoriteVideos = FavoriteVideosModel()
     @State private var didAutoplay = false
     @State private var selectedTab: TabID = .subscriptions
     /// Navigation path (pushed channel pages) of each tab.
@@ -33,6 +34,9 @@ struct RootView: View {
             Tab("Watch Later", systemImage: "clock", value: .watchLater) {
                 WatchLaterView(catalog: catalog, path: path(.watchLater))
             }
+            Tab("Favorite Videos", systemImage: "heart", value: .favoriteVideos) {
+                FavoriteVideosView(catalog: catalog, path: path(.favoriteVideos))
+            }
             Tab("History", systemImage: "clock.arrow.circlepath", value: .history) {
                 HistoryView(catalog: catalog, path: path(.history))
             }
@@ -43,6 +47,7 @@ struct RootView: View {
         .environment(playback)
         .environment(subscriptions)
         .environment(feed)
+        .environment(favoriteVideos)
         .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
             focusMoved(note)
         }
@@ -57,7 +62,7 @@ struct RootView: View {
             }
         })) {
             if let session = playback.session {
-                PlayerView(session: session, playback: playback)
+                PlayerView(session: session, playback: playback, favoriteVideos: favoriteVideos)
                     .id(session.id)
                     .ignoresSafeArea()
                     // Top left: the transport bar, often shown right after a skip, covers the bottom.

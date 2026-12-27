@@ -66,8 +66,8 @@ final class PlayerSession: Identifiable {
     /// The video's chapters once the watch page has loaded; empty for videos without chapters.
     private(set) var chapters: [Chapter] = []
 
-    /// Title, channel and thumbnail for the History tab; nil when played by ID only.
-    private let video: VideoSummary?
+    /// Title, channel and thumbnail for the History tab and the favorite videos; nil when played by ID only.
+    let video: VideoSummary?
     private let catalog: any Catalog
     private let sponsorBlock: SponsorBlockClient
     private let history: WatchHistoryModel

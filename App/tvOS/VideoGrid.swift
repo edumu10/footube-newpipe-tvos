@@ -2,9 +2,9 @@ import FooTubeCore
 import SwiftUI
 
 /// Grid of video cards (tvOS lockups). Selecting plays; long press opens a menu with "Open <channel>"
-/// (when `onOpenChannel` is set) and Add to / Remove from Watch Later. `onReachEnd` is called when the
-/// last card appears, for paging. Put it in a scroll view with `.scrollClipDisabled()` so focused cards
-/// can lift past its edges.
+/// (when `onOpenChannel` is set) and Add to / Remove from Watch Later and Favorite Videos. `onReachEnd`
+/// is called when the last card appears, for paging. Put it in a scroll view with `.scrollClipDisabled()`
+/// so focused cards can lift past its edges.
 struct VideoGrid: View {
     let videos: [VideoSummary]
     var onReachEnd: (() -> Void)?
