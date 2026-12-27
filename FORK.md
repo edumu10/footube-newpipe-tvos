@@ -19,6 +19,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
 - **Función añadida: canales favoritos**
    - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
+   - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
    - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.

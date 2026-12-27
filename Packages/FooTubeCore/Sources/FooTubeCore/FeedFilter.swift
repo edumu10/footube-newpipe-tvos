@@ -17,6 +17,32 @@ public enum FeedFilter: Hashable, Sendable {
     }
 }
 
+/// Text form for `@AppStorage`, so the filter is remembered on this device.
+extension FeedFilter: RawRepresentable {
+    private static let channelPrefix = "channel:"
+
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "all":
+            self = .all
+        case "favorites":
+            self = .favorites
+        default:
+            let id = rawValue.dropFirst(Self.channelPrefix.count)
+            guard rawValue.hasPrefix(Self.channelPrefix), !id.isEmpty else { return nil }
+            self = .channel(String(id))
+        }
+    }
+
+    public var rawValue: String {
+        switch self {
+        case .all: "all"
+        case .favorites: "favorites"
+        case let .channel(id): Self.channelPrefix + id
+        }
+    }
+}
+
 public extension FeedSnapshot {
     /// The videos to list for a filter, newest first. Favorites come from every kept upload, not from
     /// the newest `FeedService.limit`, so favorites that post rarely are included.

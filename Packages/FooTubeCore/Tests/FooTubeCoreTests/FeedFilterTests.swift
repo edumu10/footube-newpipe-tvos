@@ -28,6 +28,23 @@ struct FeedFilterTests {
         #expect(snapshot.videos(for: .channel("B"), favorites: []) == quiet)
     }
 
+    @Test(arguments: [FeedFilter.all, .favorites, .channel("UCabc:1")])
+    func `a filter survives being saved`(filter: FeedFilter) {
+        #expect(FeedFilter(rawValue: filter.rawValue) == filter)
+    }
+
+    @Test(arguments: ["", "channel:", "channels:UCabc", "Favorites"])
+    func `an unknown saved filter is rejected`(text: String) {
+        #expect(FeedFilter(rawValue: text) == nil)
+    }
+
+    @Test func `a saved filter that is not valid now shows all and comes back with its channel`() throws {
+        let saved = try #require(FeedFilter(rawValue: "channel:B"))
+        #expect(saved.available(channels: [], favorites: []) == .all)
+        #expect(saved.available(channels: ["A"], favorites: ["A"]) == .all)
+        #expect(saved.available(channels: ["A", "B"], favorites: []) == .channel("B"))
+    }
+
     @Test func `a filter with nothing left falls back to all`() {
         let channels: Set = ["A", "B"]
         #expect(FeedFilter.favorites.available(channels: channels, favorites: ["A"]) == .favorites)

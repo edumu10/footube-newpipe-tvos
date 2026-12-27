@@ -41,6 +41,8 @@ final class SettingsModel {
 enum DevicePreference {
     /// Subscriptions leave out videos with the Watched mark. Default on.
     static let hideWatchedInSubscriptions = "hideWatchedInSubscriptions"
+    /// The last filter chosen in Subscriptions (`FeedFilter`). Default all.
+    static let subscriptionsFilter = "subscriptionsFilter"
     /// Channel pages leave out Shorts and live streams. Default on.
     static let fullVideosOnlyInChannel = "fullVideosOnlyInChannel"
     /// Language tag of the last subtitle track chosen in the player; absent means Off.

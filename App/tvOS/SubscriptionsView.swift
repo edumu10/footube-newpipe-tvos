@@ -14,8 +14,8 @@ struct SubscriptionsView: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
-    /// Sidebar selection.
-    @State private var filter = FeedFilter.all
+    /// Sidebar selection. Can name a channel that is gone; `current` is the one in effect.
+    @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -43,9 +43,13 @@ struct SubscriptionsView: View {
             .task(id: Set(subscriptions.subscriptions.map(\.id))) {
                 await feed.refresh(subscriptions.subscriptions)
             }
-            .onChange(of: subscriptions.subscribedFavorites.isEmpty) { _, isEmpty in
-                // Marking a favorite again later must not bring the filter back.
-                if isEmpty, filter == .favorites { filter = .all }
+            .onChange(of: current) { _, current in
+                // Its channel or the last favorite was just removed: subscribing or marking one again
+                // later must not bring the filter back. A saved filter that isn't valid yet at launch
+                // is no change, so it is kept.
+                if current == .all, filter != .all {
+                    filter = .all
+                }
             }
             .navigationDestination(for: ChannelRef.self) { channel in
                 ChannelView(catalog: catalog, channel: channel)
