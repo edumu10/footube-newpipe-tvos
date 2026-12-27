@@ -16,7 +16,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
    - `App/tvOS/PlayerView.swift` añade el menú *Subtítulos* a la barra de reproducción (solo se ve al mostrar los controles); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
-   - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
+   - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra. Si el vídeo solo tiene otra variante del idioma (`es-419` en vez de `es`), se usa esa (`SubtitlePreference.swift`).
 - **Función añadida: canales favoritos**
    - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
    - El mismo menú los ordena (*Mover arriba* / *Mover abajo*; a los lados en iPhone/iPad). Los nuevos van al final.

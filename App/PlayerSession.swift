@@ -77,6 +77,8 @@ final class PlayerSession: Identifiable {
     private var timeObserver: Any?
     private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var legibleGroup: AVMediaSelectionGroup?
+    /// The track turned on at the start for the remembered language.
+    @ObservationIgnored private var automaticSubtitleID: String?
     @ObservationIgnored private var subtitleObservation: NSKeyValueObservation?
     /// Set once playback runs from the intended start, so the position at 0 before the resume
     /// seek never overwrites the saved one.
@@ -274,9 +276,10 @@ final class PlayerSession: Identifiable {
             let tracks = Self.subtitleTracks(in: legible)
             subtitleTracks = tracks
             let preferred = UserDefaults.standard.string(forKey: DevicePreference.subtitleLanguage)
-            let chosen = preferred.flatMap { tag in tracks.first { $0.languageTag == tag } }
+            let chosen = preferred.flatMap { SubtitlePreference.index(of: $0, in: tracks.map(\.languageTag)) }.map { tracks[$0] }
             item.select(chosen?.option, in: legible)
             selectedSubtitleID = chosen?.id
+            automaticSubtitleID = chosen?.id
             observeSubtitleSelection(on: item)
             log("subtitles: \(chosen?.displayName ?? "off") (\(tracks.count) tracks)")
         }
@@ -329,7 +332,9 @@ final class PlayerSession: Identifiable {
         }
         guard let track = subtitleTracks.first(where: { $0.option === chosen }) else { return }
         selectedSubtitleID = track.id
-        if let tag = track.languageTag {
+        // The track FooTube chose itself can be another variant of the remembered language ("es-419" for
+        // "es"), which stays the one to remember.
+        if track.id != automaticSubtitleID, let tag = track.languageTag {
             UserDefaults.standard.set(tag, forKey: DevicePreference.subtitleLanguage)
         }
     }
