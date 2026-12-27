@@ -12,6 +12,7 @@ final class SubscriptionsModel {
     private(set) var favorites: Set<String> = []
     /// The same IDs in the user's order.
     private var favoriteOrder: [String] = []
+    private(set) var groups: [ChannelGroup]
     private(set) var lastError: String?
 
     /// Called after this model changed the store (`SyncModel` schedules a round).
@@ -19,10 +20,13 @@ final class SubscriptionsModel {
 
     private let store: SubscriptionStore
     private let favoriteStore: FavoriteChannels
+    private let groupStore: ChannelGroups
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "storage")
 
-    init(store: SubscriptionStore, favoriteStore: FavoriteChannels = FavoriteChannels()) {
+    init(store: SubscriptionStore, favoriteStore: FavoriteChannels = FavoriteChannels(), groupStore: ChannelGroups = ChannelGroups()) {
         self.store = store
+        self.groupStore = groupStore
+        groups = groupStore.groups()
         self.favoriteStore = favoriteStore
         favoriteStore.migrate(store.channels())
         readFavorites()
@@ -47,9 +51,37 @@ final class SubscriptionsModel {
         favorites.intersection(subscriptions.map(\.id))
     }
 
-    /// `filter`, or `.all` when its channel or the last favorite is gone.
+    /// `filter`, or `.all` when its channel, its group or the last favorite is gone.
     func available(_ filter: FeedFilter) -> FeedFilter {
-        filter.available(channels: Set(subscriptions.map(\.id)), favorites: subscribedFavorites)
+        filter.available(channels: Set(subscriptions.map(\.id)), favorites: subscribedFavorites, groups: Set(groups.map(\.id)))
+    }
+
+    /// Makes a group with one channel in it.
+    func createGroup(_ name: String, with channelID: String) {
+        changeGroups { try groupStore.create(name, with: channelID) }
+    }
+
+    func renameGroup(_ groupID: String, to name: String) {
+        changeGroups { try groupStore.rename(groupID, to: name) }
+    }
+
+    func toggleGroup(_ groupID: String, for channelID: String) {
+        changeGroups { try groupStore.toggle(channelID, in: groupID) }
+    }
+
+    /// The group's channels stay subscribed.
+    func deleteGroup(_ groupID: String) {
+        changeGroups { try groupStore.delete(groupID) }
+    }
+
+    private func changeGroups(_ change: () throws -> Void) {
+        do {
+            try change()
+            lastError = nil
+        } catch {
+            lastError = String(localized: "Couldn't save the group: \(error.localizedDescription)")
+        }
+        groups = groupStore.groups()
     }
 
     func toggleFavorite(_ channelID: String) {

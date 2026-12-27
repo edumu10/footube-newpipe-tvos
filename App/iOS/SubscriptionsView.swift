@@ -60,15 +60,20 @@ struct SubscriptionsView: View {
         subscriptions.available(filter)
     }
 
-    /// The selected channel; nil for "All" and "Favorites".
+    /// The selected channel; nil for the other filters.
     private var selected: Subscription? {
         guard case let .channel(id) = current else { return nil }
         return subscriptions.subscriptions.first { $0.id == id }
     }
 
+    private var selectedGroup: ChannelGroup? {
+        guard case let .group(id) = current else { return nil }
+        return subscriptions.groups.first { $0.id == id }
+    }
+
     /// The filter's videos, watched ones included.
     private var allVideos: [VideoSummary] {
-        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? []
+        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites, groups: subscriptions.groups) ?? []
     }
 
     private var videos: [VideoSummary] {
@@ -107,6 +112,9 @@ struct SubscriptionsView: View {
                             }
                         }
                         .foregroundStyle(.secondary)
+                    } else if selectedGroup != nil, videos.isEmpty, !feed.isRefreshing {
+                        Text("No recent videos from this group in the feed. Long-press a channel to add it to the group.")
+                            .foregroundStyle(.secondary)
                     }
                     VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
                         .id(current) // a new filter starts with fresh cards
@@ -154,7 +162,7 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All", "Favorites" (once there is one) and one avatar per subscribed channel in a horizontal row,
+/// "All", "Favorites" (once there is one), the channel groups and one avatar per subscribed channel in a horizontal row,
 /// favorites first; tapping one filters the feed, a long press on a channel opens its page or marks it
 /// as a favorite.
 private struct ChannelFilter: View {
@@ -166,6 +174,7 @@ private struct ChannelFilter: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
 
     @ScaledMetric(relativeTo: .caption) private var avatarSize: CGFloat = 56
+    @State private var groupPrompt: GroupPrompt?
 
     var body: some View {
         let current = subscriptions.available(filter)
@@ -194,6 +203,9 @@ private struct ChannelFilter: View {
                             .background(.fill.tertiary, in: .circle)
                     }
                 }
+                ForEach(subscriptions.groups) { group in
+                    groupItem(group, isSelected: current == .group(group.id))
+                }
                 ForEach(subscriptions.subscriptions) { subscription in
                     HStack(alignment: .top, spacing: 12) {
                         if subscription.id == firstOther {
@@ -209,6 +221,21 @@ private struct ChannelFilter: View {
             .padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
+        .groupPrompts($groupPrompt)
+    }
+
+    private func groupItem(_ group: ChannelGroup, isSelected: Bool) -> some View {
+        FilterItem(title: group.name, isSelected: isSelected, width: avatarSize + 20) {
+            filter = isSelected ? .all : .group(group.id)
+        } icon: {
+            Image(systemName: "folder")
+                .font(.title3)
+                .frame(width: avatarSize, height: avatarSize)
+                .background(.fill.tertiary, in: .circle)
+        }
+        .contextMenu {
+            GroupMenu(group: group, prompt: $groupPrompt)
+        }
     }
 
     private func item(_ subscription: Subscription, isSelected: Bool, hasNew: Bool) -> some View {
@@ -236,7 +263,11 @@ private struct ChannelFilter: View {
                 }
         }
         .contextMenu {
-            ChannelMenu(channel: subscription.channel, onOpen: onOpen)
+            ChannelMenu(
+                channel: subscription.channel,
+                onOpen: onOpen,
+                onNewGroup: { groupPrompt = .create(channelID: subscription.id) },
+            )
         }
     }
 }

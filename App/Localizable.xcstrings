@@ -177,6 +177,16 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
     "Change Server…": {
       "localizations": {
         "es": {
@@ -427,6 +437,16 @@
         }
       }
     },
+    "Couldn't save the group: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el grupo: %@"
+          }
+        }
+      }
+    },
     "Couldn't save Watch Later: %@": {
       "localizations": {
         "es": {
@@ -463,6 +483,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créditos y pantallas finales. No incluye conclusiones que aún aporten información."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        }
+      }
+    },
+    "Delete Group…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar grupo…"
+          }
+        }
+      }
+    },
+    "Delete this group?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar este grupo?"
           }
         }
       }
@@ -583,6 +633,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo vídeos completos"
+          }
+        }
+      }
+    },
+    "Group Name": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del grupo"
+          }
+        }
+      }
+    },
+    "Groups": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos"
           }
         }
       }
@@ -777,6 +847,26 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "New Group…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo grupo…"
+          }
+        }
+      }
+    },
     "New videos": {
       "localizations": {
         "es": {
@@ -803,6 +893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin historial"
+          }
+        }
+      }
+    },
+    "No recent videos from this group in the feed. Long-press a channel to add it to the group.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay vídeos recientes de este grupo en las novedades. Mantén pulsado un canal para añadirlo al grupo."
           }
         }
       }
@@ -1107,12 +1207,32 @@
         }
       }
     },
+    "Rename Group…": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar nombre del grupo…"
+          }
+        }
+      }
+    },
     "Restore Defaults": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Restaurar valores predeterminados"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
           }
         }
       }
@@ -1893,6 +2013,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visto"
+          }
+        }
+      }
+    },
+    "You stay subscribed to its channels.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguirás suscrito a sus canales."
           }
         }
       }

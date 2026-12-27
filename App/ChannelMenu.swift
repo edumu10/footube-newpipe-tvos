@@ -5,6 +5,8 @@ import SwiftUI
 struct ChannelMenu: View {
     let channel: ChannelRef
     let onOpen: (ChannelRef) -> Void
+    /// Asks for the name of a new group with this channel.
+    let onNewGroup: () -> Void
     /// Called after the channel changed its place in the list.
     var onMove: () -> Void = {}
 
@@ -21,6 +23,7 @@ struct ChannelMenu: View {
             moveButton("Move Right", systemImage: "arrow.right", by: 1)
         #endif
         FavoriteButton(channelID: channel.id, onChange: onMove)
+        ChannelGroupMenu(channelID: channel.id, onNewGroup: onNewGroup)
     }
 
     /// Only for favorites that can move that way.

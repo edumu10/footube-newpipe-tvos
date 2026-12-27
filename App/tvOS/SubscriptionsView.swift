@@ -63,15 +63,20 @@ struct SubscriptionsView: View {
         subscriptions.available(filter)
     }
 
-    /// The selected channel; nil for "All" and "Favorites".
+    /// The selected channel; nil for the other filters.
     private var selected: Subscription? {
         guard case let .channel(id) = current else { return nil }
         return subscriptions.subscriptions.first { $0.id == id }
     }
 
+    private var selectedGroup: ChannelGroup? {
+        guard case let .group(id) = current else { return nil }
+        return subscriptions.groups.first { $0.id == id }
+    }
+
     /// The filter's videos, watched ones included.
     private var allVideos: [VideoSummary] {
-        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites) ?? []
+        feed.snapshot?.videos(for: current, favorites: subscriptions.subscribedFavorites, groups: subscriptions.groups) ?? []
     }
 
     private var videos: [VideoSummary] {
@@ -104,6 +109,9 @@ struct SubscriptionsView: View {
                         }
                     }
                     .foregroundStyle(.secondary)
+                } else if selectedGroup != nil, videos.isEmpty, !feed.isRefreshing {
+                    Text("No recent videos from this group in the feed. Long-press a channel to add it to the group.")
+                        .foregroundStyle(.secondary)
                 }
                 VideoGrid(videos: videos, onOpenChannel: { path.append($0) })
             }
@@ -120,6 +128,8 @@ struct SubscriptionsView: View {
                 Text(selected.name).font(.headline)
             } else if current == .favorites {
                 Text("Favorites").font(.headline)
+            } else if let selectedGroup {
+                Text(selectedGroup.name).font(.headline)
             } else {
                 Text("Latest").font(.headline)
             }
@@ -144,7 +154,7 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All", "Favorites" (once there is one) and one row per subscribed channel, favorites first.
+/// "All", "Favorites" (once there is one), the channel groups and one row per subscribed channel, favorites first.
 /// Selecting the selected channel again opens its page (its row shows a chevron), so the page is
 /// reachable without going up to the header; a long press on a channel offers that and the favorite
 /// mark. Selecting (not just focusing) a row filters the feed, so moving left from the feed into the
@@ -157,6 +167,7 @@ private struct ChannelSidebar: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @FocusState private var focusedID: String?
+    @State private var groupPrompt: GroupPrompt?
 
     var body: some View {
         let current = subscriptions.available(filter)
@@ -186,6 +197,9 @@ private struct ChannelSidebar: View {
                             .background(.gray.opacity(0.2), in: .circle)
                     }
                 }
+                ForEach(subscriptions.groups) { group in
+                    groupItem(group, isSelected: current == .group(group.id))
+                }
                 ForEach(subscriptions.subscriptions) { subscription in
                     // The titles sit inside the rows' own stacks, in one list: a channel that changes
                     // section keeps its identity, and with it the focus.
@@ -205,6 +219,21 @@ private struct ChannelSidebar: View {
         }
         .scrollClipDisabled() // focused rows grow past the sidebar's edges
         .focusSection()
+        .groupPrompts($groupPrompt)
+    }
+
+    private func groupItem(_ group: ChannelGroup, isSelected: Bool) -> some View {
+        SidebarRow(title: group.name, isSelected: isSelected) {
+            filter = .group(group.id)
+        } icon: {
+            Image(systemName: "folder")
+                .font(.title3)
+                .frame(width: 64, height: 64)
+                .background(.gray.opacity(0.2), in: .circle)
+        }
+        .contextMenu {
+            GroupMenu(group: group, prompt: $groupPrompt)
+        }
     }
 
     private func row(_ subscription: Subscription, isSelected: Bool, hasNew: Bool) -> some View {
@@ -227,7 +256,12 @@ private struct ChannelSidebar: View {
         }
         .focused($focusedID, equals: subscription.id)
         .contextMenu {
-            ChannelMenu(channel: subscription.channel, onOpen: onOpen, onMove: { keepFocus(on: subscription.id) })
+            ChannelMenu(
+                channel: subscription.channel,
+                onOpen: onOpen,
+                onNewGroup: { groupPrompt = .create(channelID: subscription.id) },
+                onMove: { keepFocus(on: subscription.id) },
+            )
         }
     }
 
