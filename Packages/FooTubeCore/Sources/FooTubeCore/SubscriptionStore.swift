@@ -131,7 +131,7 @@ extension SubscriptionStore {
     /// absent from the backup are left untouched, so an import never wipes the current list.
     @discardableResult
     public func importBackupJSON(_ data: Data) throws -> SubscriptionBackup.ParseResult {
-        let result = try SubscriptionBackup.parse(data)
+        let result = try SubscriptionBackup.parse(data, saved: Set(channels().map(\.id)))
         guard !result.channels.isEmpty else { return result }
         var document = document()
         let date = SyncCoding.timestamp(now())

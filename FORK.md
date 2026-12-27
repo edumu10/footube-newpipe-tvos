@@ -6,9 +6,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 - Rama de trabajo: `fork-newpipe-tvos` (creada desde `main`).
 - **Función añadida: importar/exportar suscripciones en formato NewPipe (`subscriptions.json`)**
-  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 5000 entradas).
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 2000 canales nuevos; los ya guardados no cuentan).
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionStore.swift`: `exportBackupJSON()` e `importBackupJSON(_:)` (fusión sin borrar canales existentes ni avatares).
-  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero y parada automática al salir de la página o tras 10 minutos.
+  - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero, cierre de conexiones inactivas (15 s) y parada automática al salir de la página o tras 10 minutos.
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
   - Textos nuevos en `App/Localizable.xcstrings` (inglés y español).

@@ -90,7 +90,8 @@ struct SettingsView: View {
             backupMessage = String(localized: "Imported \(imported.channels.count) subscriptions (\(imported.skipped) skipped).")
             backupError = nil
         } catch {
-            backupError = String(localized: "Couldn't import subscriptions: \(error.localizedDescription)")
+            backupError = (error as? SubscriptionBackup.Failure)?.userMessage
+                ?? String(localized: "Couldn't import subscriptions: \(error.localizedDescription)")
         }
     }
 

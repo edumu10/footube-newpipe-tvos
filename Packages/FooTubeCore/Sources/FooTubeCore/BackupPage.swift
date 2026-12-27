@@ -57,6 +57,7 @@ enum BackupPage {
         sending: "Importing…",
         done: "Channels imported: {imported}. Skipped: {skipped}.",
         tooLarge: "The file is too large (2 MB at most).",
+        tooMany: "The file has more than 2,000 new channels, the most FooTube can import. Nothing was imported.",
         unreadable: "This isn't a NewPipe subscriptions.json file.",
         offline: "Couldn't reach the Apple TV. Check that the transfer page is still open there."
       },
@@ -71,6 +72,7 @@ enum BackupPage {
         sending: "Importando…",
         done: "Canales importados: {imported}. Omitidos: {skipped}.",
         tooLarge: "El archivo es demasiado grande (máximo 2 MB).",
+        tooMany: "El archivo tiene más de 2000 canales nuevos, el máximo que FooTube puede importar. No se ha importado nada.",
         unreadable: "Este archivo no es un subscriptions.json de NewPipe.",
         offline: "No se puede conectar con el Apple TV. Comprueba que la página de transferencia siga abierta allí."
       }
@@ -103,7 +105,7 @@ enum BackupPage {
           const result = await response.json();
           status.textContent = text.done.replace("{imported}", result.imported).replace("{skipped}", result.skipped);
         } else {
-          status.textContent = response.status === 413 ? text.tooLarge : text.unreadable;
+          status.textContent = ({ 413: text.tooLarge, 422: text.tooMany })[response.status] || text.unreadable;
         }
       } catch {
         status.textContent = text.offline;

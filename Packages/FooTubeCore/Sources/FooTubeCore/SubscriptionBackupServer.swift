@@ -35,10 +35,17 @@ public enum BackupHTTP {
         "/\(token)/subscriptions.json"
     }
 
+    /// Bytes of request line and headers accepted; browsers send well under 4 KB.
+    public static let maxHeaderBytes = 16 * 1024
+
     /// Parses one request from an accumulating connection buffer. Returns `.incomplete` until both
     /// the headers and the `Content-Length` bytes have arrived, so callers can keep receiving.
     public static func parse(_ buffer: Data, token: String, maxBody: Int) -> ParseOutcome {
-        guard let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8)) else { return .incomplete }
+        let tooLarge = ParseOutcome.error(status: 431, message: "Request Header Fields Too Large")
+        guard let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8)) else {
+            return buffer.count > maxHeaderBytes ? tooLarge : .incomplete
+        }
+        guard headerEnd.lowerBound - buffer.startIndex <= maxHeaderBytes else { return tooLarge }
         let headerText = String(decoding: buffer[..<headerEnd.lowerBound], as: UTF8.self)
         let lines = headerText.split(separator: "\r\n", omittingEmptySubsequences: false)
         guard let requestLine = lines.first else {
@@ -169,6 +176,8 @@ public enum BackupHTTP {
         case 404: "Not Found"
         case 405: "Method Not Allowed"
         case 413: "Payload Too Large"
+        case 422: "Unprocessable Content"
+        case 431: "Request Header Fields Too Large"
         default: "Internal Server Error"
         }
     }
@@ -181,6 +190,7 @@ public enum BackupHTTP {
 public final class SubscriptionBackupServer {
     private let store: SubscriptionStore
     private let token: String
+    private let idleTimeout: Duration
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "backup")
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var handlers: [ObjectIdentifier: ConnectionHandler] = [:]
@@ -191,9 +201,15 @@ public final class SubscriptionBackupServer {
 
     public private(set) var port: UInt16?
 
-    public init(store: SubscriptionStore, token: String = UUID().uuidString.replacingOccurrences(of: "-", with: "")) {
+    /// A connection that sends nothing for `idleTimeout` is closed.
+    public init(
+        store: SubscriptionStore,
+        token: String = UUID().uuidString.replacingOccurrences(of: "-", with: ""),
+        idleTimeout: Duration = .seconds(15),
+    ) {
         self.store = store
         self.token = token
+        self.idleTimeout = idleTimeout
     }
 
     public var isRunning: Bool { listener != nil }
@@ -285,7 +301,7 @@ public final class SubscriptionBackupServer {
     }
 
     private func accept(_ connection: NWConnection) {
-        let handler = ConnectionHandler(connection: connection, token: token, store: store)
+        let handler = ConnectionHandler(connection: connection, token: token, store: store, idleTimeout: idleTimeout)
         handler.onFinished = { [weak self] finished in
             self?.handlers[ObjectIdentifier(finished)] = nil
         }
@@ -302,10 +318,13 @@ private final class ConnectionHandler {
     private let store: SubscriptionStore
     private var buffer = Data()
     private var sentExpectContinue = false
+    private let idleTimeout: Duration
+    private var idleTask: Task<Void, Never>?
     var onFinished: (@MainActor (ConnectionHandler) -> Void)?
     var onImport: (@MainActor (SubscriptionBackup.ParseResult) -> Void)?
 
-    init(connection: NWConnection, token: String, store: SubscriptionStore) {
+    init(connection: NWConnection, token: String, store: SubscriptionStore, idleTimeout: Duration) {
+        self.idleTimeout = idleTimeout
         self.connection = connection
         self.token = token
         self.store = store
@@ -320,10 +339,23 @@ private final class ConnectionHandler {
             }
         }
         connection.start(queue: DispatchQueue.global(qos: .userInitiated))
+        restartIdleTimer()
         receive()
     }
 
+    /// Runs again from every block received, and from the response: a client that doesn't read it is
+    /// idle too.
+    private func restartIdleTimer() {
+        idleTask?.cancel()
+        idleTask = Task { [weak self, idleTimeout] in
+            try? await Task.sleep(for: idleTimeout)
+            guard !Task.isCancelled else { return }
+            self?.finish()
+        }
+    }
+
     func cancel() {
+        idleTask?.cancel()
         connection.cancel()
     }
 
@@ -333,12 +365,15 @@ private final class ConnectionHandler {
                 guard let self else { return }
                 if let content {
                     self.buffer.append(content)
+                    self.restartIdleTimer()
+                    // Before looking at `isComplete`: the last block can arrive together with the end.
+                    if self.process() {
+                        return
+                    }
                 }
                 if error != nil || isComplete {
                     self.finish()
-                    return
-                }
-                if !self.process() {
+                } else {
                     self.receive()
                 }
             }
@@ -374,6 +409,7 @@ private final class ConnectionHandler {
     }
 
     private func finish() {
+        idleTask?.cancel()
         connection.cancel()
         onFinished?(self)
     }

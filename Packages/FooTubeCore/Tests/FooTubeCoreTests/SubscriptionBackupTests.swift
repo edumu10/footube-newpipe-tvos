@@ -93,4 +93,23 @@ struct SubscriptionBackupTests {
         #expect(channels.first?.name == "Blender New Name")
         #expect(channels.first?.avatar == avatar)
     }
+
+    @Test func `an import adds at most 2000 channels, not counting saved ones`() throws {
+        func channels(_ range: Range<Int>) -> [Subscription] {
+            range.map { index in
+                let digits = String(index)
+                return Subscription(id: "UC" + String(repeating: "0", count: 22 - digits.count) + digits, name: "Channel \(index)", avatar: nil)
+            }
+        }
+        let max = SubscriptionBackup.maxSubscriptions
+        let store = SubscriptionStore(defaults: freshDefaults())
+        #expect(throws: SubscriptionBackup.Failure.tooManySubscriptions(count: max + 1)) {
+            try store.importBackupJSON(SubscriptionBackup.encode(channels(0 ..< max + 1)))
+        }
+        #expect(store.channels().isEmpty)
+        try store.importBackupJSON(SubscriptionBackup.encode(channels(0 ..< max)))
+        #expect(store.channels().count == max)
+        try store.importBackupJSON(SubscriptionBackup.encode(channels(0 ..< max + 5)))
+        #expect(store.channels().count == max + 5)
+    }
 }

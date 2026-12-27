@@ -1457,6 +1457,26 @@
         }
       }
     },
+    "The file has %lld new channels; FooTube can import %lld at most. Nothing was imported.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo tiene %lld canales nuevos; FooTube puede importar %lld como máximo. No se ha importado nada."
+          }
+        }
+      }
+    },
+    "The file is too large (2 MB at most).": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande (máximo 2 MB)."
+          }
+        }
+      }
+    },
     "The Keychain reported error %lld for the sync token.": {
       "localizations": {
         "es": {
@@ -1643,6 +1663,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta instalación dejará de abrirse el %@. Ejecuta de nuevo scripts/run-ios-device.sh para renovarla; las suscripciones, el historial y Ver más tarde se conservan."
+          }
+        }
+      }
+    },
+    "This isn't a NewPipe subscriptions.json file.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo no es un subscriptions.json de NewPipe."
           }
         }
       }
