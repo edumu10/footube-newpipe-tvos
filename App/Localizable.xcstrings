@@ -257,6 +257,36 @@
         }
       }
     },
+    "Add to Queue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la cola"
+          }
+        }
+      }
+    },
+    "Clear Queue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaciar la cola"
+          }
+        }
+      }
+    },
+    "Clear the queue?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Vaciar la cola?"
+          }
+        }
+      }
+    },
     "Clear Watch Later": {
       "localizations": {
         "es": {
@@ -927,6 +957,16 @@
         }
       }
     },
+    "Next Chapter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo siguiente"
+          }
+        }
+      }
+    },
     "No Favorite Videos": {
       "localizations": {
         "es": {
@@ -1117,6 +1157,16 @@
         }
       }
     },
+    "Play Next": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir a continuación"
+          }
+        }
+      }
+    },
     "Play Now": {
       "localizations": {
         "es": {
@@ -1133,6 +1183,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reproducir ahora (%lld)"
+          }
+        }
+      }
+    },
+    "Play Queue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir la cola"
           }
         }
       }
@@ -1193,6 +1253,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avance"
+          }
+        }
+      }
+    },
+    "Previous Chapter": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo anterior"
+          }
+        }
+      }
+    },
+    "Queue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cola"
           }
         }
       }
@@ -1263,6 +1343,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar de favoritos"
+          }
+        }
+      }
+    },
+    "Remove from Queue": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de la cola"
           }
         }
       }

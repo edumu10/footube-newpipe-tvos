@@ -3,21 +3,16 @@ import FooTubeCore
 import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
-/// SponsorBlock skip buttons use its `contextualActions`; the subtitle menu and the favorite button are
-/// in the transport bar, so nothing stays over the video; chapters are the item's navigation markers; "Up
-/// next" is the system content proposal at the end.
+/// SponsorBlock skip buttons use its `contextualActions`; the queue, chapters and subtitles are menus in
+/// the transport bar, next to the favorite button, so nothing stays over the video; chapters are also
+/// the item's navigation markers; "Up next" is the system content proposal at the end, unless the queue goes on.
 struct PlayerView: UIViewControllerRepresentable {
     let session: PlayerSession
+    let playback: PlaybackController
     let favoriteVideos: FavoriteVideosModel
-    /// The user (or the countdown) accepted the Up next proposal.
-    let onPlayNext: (VideoSummary) -> Void
-    /// The user declined the Up next proposal: the player closes.
-    let onClose: () -> Void
-    /// Shows a message when a favorite couldn't be saved.
-    let onError: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(session: session, favoriteVideos: favoriteVideos, onPlayNext: onPlayNext, onClose: onClose, onError: onError)
+        Coordinator(session: session, playback: playback, favoriteVideos: favoriteVideos)
     }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
@@ -27,7 +22,7 @@ struct PlayerView: UIViewControllerRepresentable {
         controller.delegate = context.coordinator
         context.coordinator.observe(controller)
         context.coordinator.trackSkipAction(in: controller)
-        context.coordinator.trackTransportBar(in: controller)
+        context.coordinator.trackMenus(in: controller)
         session.start()
         return controller
     }
@@ -42,26 +37,16 @@ struct PlayerView: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, @MainActor AVPlayerViewControllerDelegate {
         let session: PlayerSession
+        private let playback: PlaybackController
         private let favoriteVideos: FavoriteVideosModel
-        private let onPlayNext: (VideoSummary) -> Void
-        private let onClose: () -> Void
-        private let onError: (String) -> Void
         private var observation: NSKeyValueObservation?
         /// The proposal is answered once (the countdown and a button press can race).
         private var answeredProposal = false
 
-        init(
-            session: PlayerSession,
-            favoriteVideos: FavoriteVideosModel,
-            onPlayNext: @escaping (VideoSummary) -> Void,
-            onClose: @escaping () -> Void,
-            onError: @escaping (String) -> Void,
-        ) {
+        init(session: PlayerSession, playback: PlaybackController, favoriteVideos: FavoriteVideosModel) {
             self.session = session
+            self.playback = playback
             self.favoriteVideos = favoriteVideos
-            self.onPlayNext = onPlayNext
-            self.onClose = onClose
-            self.onError = onError
         }
 
         func observe(_ controller: AVPlayerViewController) {
@@ -92,22 +77,61 @@ struct PlayerView: UIViewControllerRepresentable {
             } ?? []
         }
 
-        /// Keeps the transport bar's subtitle menu and favorite button up to date. Separate from the skip
-        /// action, so a segment starting never rebuilds a menu that is open.
-        func trackTransportBar(in controller: AVPlayerViewController) {
-            let items = withObservationTracking {
-                [subtitleMenu(), favoriteAction()].compactMap(\.self)
+        /// Keeps the transport bar's menus (queue, chapters, subtitles; each only if it has entries) and
+        /// favorite button up to date. Separate from the skip action, so a segment starting never rebuilds
+        /// a menu that is open; for the same reason the chapter menu doesn't mark the current chapter.
+        func trackMenus(in controller: AVPlayerViewController) {
+            let items: [UIMenuElement?] = withObservationTracking {
+                [queueMenu(), chapterMenu(), subtitleMenu(), favoriteAction()]
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
-                    self?.trackTransportBar(in: controller)
+                    self?.trackMenus(in: controller)
                 }
             }
-            controller.transportBarCustomMenuItems = items
+            controller.transportBarCustomMenuItems = items.compactMap(\.self)
         }
 
-        /// Off plus the video's tracks; nil for a video without subtitles.
-        private func subtitleMenu() -> UIMenuElement? {
+        /// The queued videos, next one first; choosing one plays it right away.
+        private func queueMenu() -> UIMenu? {
+            let videos = playback.queue.videos
+            guard !videos.isEmpty else { return nil }
+            return UIMenu(
+                title: String(localized: "Queue"),
+                image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward"),
+                children: videos.map { video in
+                    UIAction(title: video.title) { [weak self] _ in self?.play(video) }
+                },
+            )
+        }
+
+        /// Next and previous chapter, then all of them with their start times.
+        private func chapterMenu() -> UIMenu? {
+            let chapters = session.chapters
+            guard !chapters.isEmpty else { return nil }
+            let jumps = [
+                UIAction(title: String(localized: "Next Chapter"), image: UIImage(systemName: "forward.end")) { [session] _ in
+                    session.seekToNextChapter()
+                },
+                UIAction(title: String(localized: "Previous Chapter"), image: UIImage(systemName: "backward.end")) { [session] _ in
+                    session.seekToPreviousChapter()
+                },
+            ]
+            let list = chapters.map { chapter in
+                let start = Duration.seconds(chapter.start).formatted(.time(pattern: chapter.start >= 3600 ? .hourMinuteSecond : .minuteSecond))
+                return UIAction(title: "\(start) · \(chapter.title)") { [session] _ in
+                    session.seek(to: chapter)
+                }
+            }
+            return UIMenu(
+                title: String(localized: "Chapters"),
+                image: UIImage(systemName: "list.bullet"),
+                children: jumps + [UIMenu(options: .displayInline, children: list)],
+            )
+        }
+
+        /// Off plus the video's subtitle tracks.
+        private func subtitleMenu() -> UIMenu? {
             let tracks = session.subtitleTracks
             let selectedID = session.selectedSubtitle?.id
             guard !tracks.isEmpty else { return nil }
@@ -133,15 +157,22 @@ struct PlayerView: UIViewControllerRepresentable {
             return UIAction(
                 title: isFavorite ? String(localized: "Remove from Favorite Videos") : String(localized: "Add to Favorite Videos"),
                 image: UIImage(systemName: isFavorite ? "heart.fill" : "heart"),
-            ) { [favoriteVideos, onError] _ in
+            ) { [favoriteVideos, playback] _ in
                 if let message = favoriteVideos.toggle(video) {
-                    onError(message)
+                    playback.fail(message)
                 }
             }
         }
 
+        /// Replaces the current video.
+        private func play(_ video: VideoSummary) {
+            session.finish()
+            playback.play(video)
+        }
+
         func playerViewController(_ controller: AVPlayerViewController, shouldPresent _: AVContentProposal) -> Bool {
-            guard let next = session.upNext else { return false }
+            // The queue goes on by itself, before or after AVKit asks here.
+            guard !session.isStopped, playback.nextInQueue == nil, let next = session.upNext else { return false }
             controller.contentProposalViewController = UpNextViewController(video: next)
             return true
         }
@@ -149,14 +180,13 @@ struct PlayerView: UIViewControllerRepresentable {
         func playerViewController(_: AVPlayerViewController, didAccept _: AVContentProposal) {
             guard !answeredProposal, let next = session.upNext else { return }
             answeredProposal = true
-            session.finish()
-            onPlayNext(next)
+            play(next)
         }
 
         func playerViewController(_: AVPlayerViewController, didReject _: AVContentProposal) {
             guard !answeredProposal else { return }
             answeredProposal = true
-            onClose()
+            playback.close()
         }
     }
 }

@@ -23,8 +23,8 @@ struct SubtitleTrack: Identifiable {
 
 /// One playback: owns the player, applies SponsorBlock skips, resumes and records the watch
 /// position, plays at the speed last chosen for the channel, offers the video's subtitle tracks (off by default, remembering the chosen language),
-/// loads the video's chapters (tvOS: chapter markers; iOS: `chapters` for the player's chapter
-/// list), proposes a related video at the end on tvOS ("Up next"), and logs playback metrics
+/// loads the video's chapters (`chapters` for the player's chapter list; tvOS: also chapter markers),
+/// proposes a related video at the end on tvOS ("Up next"), and logs playback metrics
 /// (time to first frame, resolution, dropped frames).
 @MainActor
 @Observable
@@ -52,15 +52,19 @@ final class PlayerSession: Identifiable {
     var selectedSubtitle: SubtitleTrack? {
         subtitleTracks.first { $0.id == selectedSubtitleID }
     }
+
     #if os(tvOS)
         /// Related video proposed when this one ends; nil until the watch page has loaded, or if none fits.
         private(set) var upNext: VideoSummary?
+        /// Called when the video has played to its end (the queue goes on).
+        @ObservationIgnored var onEnded: (@MainActor () -> Void)?
     #else
-        /// The video's chapters once the watch page has loaded; empty for videos without chapters.
-        private(set) var chapters: [Chapter] = []
         /// Playhead in seconds, updated twice a second (the chapter list marks the current chapter).
         private(set) var position = 0.0
     #endif
+
+    /// The video's chapters once the watch page has loaded; empty for videos without chapters.
+    private(set) var chapters: [Chapter] = []
 
     /// Title, channel and thumbnail for the History tab and the favorite videos; nil when played by ID only.
     let video: VideoSummary?
@@ -87,7 +91,7 @@ final class PlayerSession: Identifiable {
     /// seek never overwrites the saved one.
     private var tracksProgress = false
     private var lastRecordedPosition = 0.0
-    private var isStopped = false
+    private(set) var isStopped = false
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "playback")
 
     /// Seconds of playback between saved positions.
@@ -169,7 +173,12 @@ final class PlayerSession: Identifiable {
             object: player.currentItem,
             queue: .main,
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.recordProgress(reachedEnd: true) }
+            MainActor.assumeIsolated {
+                self?.recordProgress(reachedEnd: true)
+                #if os(tvOS)
+                    self?.onEnded?()
+                #endif
+            }
         }
         segmentsTask = Task { [sponsorBlock, id, skipSettings] in
             let segments = await sponsorBlock.segments(for: id)
@@ -214,24 +223,39 @@ final class PlayerSession: Identifiable {
     }
 
     #if os(tvOS)
-        /// Up next was accepted: stops and empties the player. AVKit expects the next item right away
+        /// Another video follows (Up next or the queue): stops and empties the player. After Up next
+        /// AVKit expects the next item right away
         /// and otherwise replays this finished one from the start while the next video resolves.
         func finish() {
             stop()
             player.replaceCurrentItem(with: nil)
         }
-    #else
-        /// The user chose a chapter in the chapter list.
-        func seek(to chapter: Chapter) {
-            log("seeking to chapter at \(chapter.start)")
-            position = chapter.start
-            player.seek(
-                to: CMTime(seconds: chapter.start, preferredTimescale: 600),
-                toleranceBefore: .zero,
-                toleranceAfter: CMTime(seconds: 0.5, preferredTimescale: 600),
-            )
+
+        func seekToNextChapter() {
+            if let chapter = chapters.next(after: player.currentTime().seconds) {
+                seek(to: chapter)
+            }
+        }
+
+        func seekToPreviousChapter() {
+            if let chapter = chapters.previous(before: player.currentTime().seconds) {
+                seek(to: chapter)
+            }
         }
     #endif
+
+    /// The user chose a chapter in the chapter list or menu.
+    func seek(to chapter: Chapter) {
+        log("seeking to chapter at \(chapter.start)")
+        #if os(iOS)
+            position = chapter.start
+        #endif
+        player.seek(
+            to: CMTime(seconds: chapter.start, preferredTimescale: 600),
+            toleranceBefore: .zero,
+            toleranceAfter: CMTime(seconds: 0.5, preferredTimescale: 600),
+        )
+    }
 
     /// The user pressed the skip button for the offered segment.
     func skipOffered() {
@@ -394,8 +418,8 @@ final class PlayerSession: Identifiable {
 
     /// Loads the watch page. tvOS: proposes the first fitting related video for the end, then shows
     /// the chapters as chapter markers, first titles only, then again with their thumbnails once
-    /// loaded. iOS (no system Up next or chapter markers): publishes `chapters` for the player's
-    /// chapter list. Live streams (no finite duration) get neither.
+    /// loaded. Both publish `chapters` for the player's chapter list; iOS has no system Up next or
+    /// chapter markers. Live streams (no finite duration) get neither.
     private func loadDetails() async {
         let details: VideoDetails
         do throws(CatalogError) {
@@ -411,6 +435,7 @@ final class PlayerSession: Identifiable {
                 await propose(next, on: item)
             }
             guard !details.chapters.isEmpty, !Task.isCancelled else { return }
+            chapters = details.chapters.filter { $0.start < duration }
             item.navigationMarkerGroups = Self.markerGroups(details.chapters, duration: duration, artwork: [:])
             var artwork: [URL: Data] = [:]
             for url in details.chapters.compactMap(\.thumbnail) {

@@ -22,9 +22,10 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 - **Channel pages** with the channel's handle, subscriber and video counts, its description, all uploads and a Subscribe button. Members-only videos are hidden.
 - **Native player** (`AVPlayerViewController`): Siri Remote scrubbing, the info panel, original audio track, subtitles off by default.
 - **SponsorBlock**: sponsor segments are skipped automatically; other segment types (intro, self-promotion, …) get a "Skip" button. Each category can be set to skip automatically, show the button, or be ignored in Settings.
-- **Chapters** from the video description in the player's Chapters row, with thumbnails.
+- **Chapters** from the video description in the player's Chapters row, with thumbnails, and in a menu in the transport bar with Next and Previous Chapter.
+- **Queue** (Apple TV): long-press videos to add them to the queue or play them next; they play one after another without a countdown. The queue is at the top of Watch Later and in a menu in the player's transport bar, and stays on each device.
 - **Scrubbing thumbnails**: pictures above the timeline while scrubbing or fast-forwarding (videos; not live streams).
-- **Up next**: when a video ends, a related video (preferably from the same channel) plays after a 10-second countdown.
+- **Up next**: when a video ends, a related video (preferably from the same channel) plays after a 10-second countdown, unless the queue goes on.
 - **Resume** where you left off, plus **History** and **Watch Later** tabs (long-press a video for the menu). Apple TV also has a **Favorite Videos** tab, for videos to keep: mark them in the same menu or with the heart in the player.
 - **Sync (optional)**: subscriptions, Watch Later, History with resume positions and SponsorBlock settings stay the same on every Apple TV of the household, through your own server on Cloudflare's free plan.
 - **Settings**: SponsorBlock behavior per category, hiding watched videos in Subscriptions, **NewPipe subscription import/export**, sync status, clearing History and Watch Later, version, when a sideloaded install expires, and credits.
@@ -189,7 +190,7 @@ curl -X POST https://footube-sync.<subdomain>.workers.dev/v1/inbox \
 ## Using it
 
 - **Tabs:** Subscriptions, Search, Watch Later, Favorite Videos (Apple TV only), History, Settings (on iPad, the tab bar can turn into a sidebar).
-- **Long press** a video: open its channel, add to or remove from Watch Later and, on Apple TV, Favorite Videos. On iPhone and iPad, swipe left in Watch Later and History to remove a video, and pull down to refresh.
+- **Long press** a video: open its channel, play it next or add it to the queue (Apple TV), add to or remove from Watch Later and, on Apple TV, Favorite Videos. On iPhone and iPad, swipe left in Watch Later and History to remove a video, and pull down to refresh.
 - **Menu button** (Apple TV): goes back one level; on a tab's main screen it moves to the tab bar; on the tab bar it leaves the app (tvOS convention). Going up to the tab bar and back down returns a tab to its main screen.
 - **Player on iPhone and iPad:** the system player full screen; **Chapters** opens the chapter list, a **Skip** button appears for SponsorBlock segments set to "Show Skip Button", Picture in Picture starts from its button or when you leave the app while a video plays, AirPlay from its button. Close the player with ✕ or a swipe down.
 - **Appearance** follows the device setting (Apple TV: Settings → General → Appearance).

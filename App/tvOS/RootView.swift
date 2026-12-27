@@ -54,21 +54,15 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             StatusBanner(status: playback.status)
         }
-        // Presented while there is a session; Up next swaps the session inside the same cover (a new
+        // Presented while there is a session; Up next and the queue swap the session inside the same cover (a new
         // PlayerView per video via `.id`) instead of dismissing and presenting again.
         .fullScreenCover(isPresented: Binding(get: { playback.session != nil }, set: {
             if !$0 {
-                playback.session = nil
+                playback.close()
             }
         })) {
             if let session = playback.session {
-                PlayerView(
-                    session: session,
-                    favoriteVideos: favoriteVideos,
-                    onPlayNext: { playback.play($0) },
-                    onClose: { playback.session = nil },
-                    onError: { playback.fail($0) },
-                )
+                PlayerView(session: session, playback: playback, favoriteVideos: favoriteVideos)
                     .id(session.id)
                     .ignoresSafeArea()
                     // Top left: the transport bar, often shown right after a skip, covers the bottom.
@@ -90,7 +84,7 @@ struct RootView: View {
                     .animation(.easeOut(duration: 0.3), value: session.notice)
                     // Always over video: overlays stay light-on-dark whatever the system appearance.
                     .environment(\.colorScheme, .dark)
-                    .onExitCommand { playback.session = nil }
+                    .onExitCommand { playback.close() }
             }
         }
         .task {
