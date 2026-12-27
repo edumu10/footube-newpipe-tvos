@@ -167,7 +167,7 @@ private struct SubtitleList: View {
     var body: some View {
         NavigationStack {
             List {
-                subtitleRow("Off", isSelected: session.selectedSubtitle == nil) {
+                subtitleRow(String(localized: "Off"), isSelected: session.selectedSubtitle == nil) {
                     session.selectSubtitle(nil)
                 }
                 ForEach(session.subtitleTracks) { track in

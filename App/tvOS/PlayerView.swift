@@ -3,8 +3,9 @@ import FooTubeCore
 import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
-/// SponsorBlock skip buttons and the subtitle picker use its `contextualActions`; chapters are the
-/// item's navigation markers; "Up next" is the system content proposal at the end.
+/// SponsorBlock skip buttons use its `contextualActions`; subtitles are chosen from a menu in the
+/// transport bar, so nothing stays over the video; chapters are the item's navigation markers; "Up
+/// next" is the system content proposal at the end.
 struct PlayerView: UIViewControllerRepresentable {
     let session: PlayerSession
     /// The user (or the countdown) accepted the Up next proposal.
@@ -22,7 +23,8 @@ struct PlayerView: UIViewControllerRepresentable {
         controller.view.accessibilityIdentifier = "player" // UI tests
         controller.delegate = context.coordinator
         context.coordinator.observe(controller)
-        context.coordinator.trackActions(in: controller)
+        context.coordinator.trackSkipAction(in: controller)
+        context.coordinator.trackSubtitleMenu(in: controller)
         session.start()
         return controller
     }
@@ -59,46 +61,54 @@ struct PlayerView: UIViewControllerRepresentable {
             }
         }
 
-        /// Mirrors `session.offeredSegment` and the subtitle state into the controller's contextual
-        /// actions. Re-registers observation after every change (Observation's `onChange` fires once).
-        func trackActions(in controller: AVPlayerViewController) {
-            withObservationTracking {
-                _ = (session.offeredSegment, session.subtitleTracks.count, session.selectedSubtitleID)
+        /// Mirrors `session.offeredSegment` into the controller's contextual actions. Registers again
+        /// after every change (Observation's `onChange` fires once).
+        func trackSkipAction(in controller: AVPlayerViewController) {
+            let segment = withObservationTracking {
+                session.offeredSegment
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
-                    self?.updateActions(in: controller)
+                    self?.trackSkipAction(in: controller)
                 }
             }
-            updateActions(in: controller)
-        }
-
-        private func updateActions(in controller: AVPlayerViewController) {
-            var actions: [UIAction] = []
-            if let segment = session.offeredSegment {
-                actions.append(UIAction(title: String(localized: "Skip \(segment.category.localizedName)")) { [session] _ in
+            controller.contextualActions = segment.map { segment in
+                [UIAction(title: String(localized: "Skip \(segment.category.localizedName)")) { [session] _ in
                     session.skipOffered()
-                })
-            }
-            if !session.subtitleTracks.isEmpty {
-                let icon = session.selectedSubtitle == nil ? "captions.bubble" : "captions.bubble.fill"
-                actions.append(UIAction(title: String(localized: "Subtitles"), image: UIImage(systemName: icon)) { [weak self, weak controller, session] _ in
-                    guard let controller else { return }
-                    self?.presentSubtitlePicker(in: controller, session: session)
-                })
-            }
-            controller.contextualActions = actions
+                }]
+            } ?? []
         }
 
-        /// tvOS has no subtitle picker and doesn't support `UIAlertController`'s action sheet style.
-        private func presentSubtitlePicker(in controller: AVPlayerViewController, session: PlayerSession) {
-            var host: UIHostingController<SubtitlePicker>?
-            let dismiss: () -> Void = { [weak host] in _ = host?.dismiss(animated: true) }
-            host = UIHostingController(rootView: SubtitlePicker(session: session, onDismiss: dismiss))
-            guard let host else { return }
-            host.modalPresentationStyle = .overFullScreen
-            host.view.backgroundColor = UIColor.black.withAlphaComponent(0.8)
-            controller.present(host, animated: true)
+        /// Keeps the transport bar's subtitle menu (Off plus the video's tracks) up to date. Separate
+        /// from the skip action, so a segment starting never rebuilds a menu that is open.
+        func trackSubtitleMenu(in controller: AVPlayerViewController) {
+            let (tracks, selectedID) = withObservationTracking {
+                (session.subtitleTracks, session.selectedSubtitle?.id)
+            } onChange: { [weak self, weak controller] in
+                Task { @MainActor in
+                    guard let controller else { return }
+                    self?.trackSubtitleMenu(in: controller)
+                }
+            }
+            guard !tracks.isEmpty else {
+                controller.transportBarCustomMenuItems = []
+                return
+            }
+            let off = UIAction(title: String(localized: "Off"), state: selectedID == nil ? .on : .off) { [session] _ in
+                session.selectSubtitle(nil)
+            }
+            let choices = tracks.map { track in
+                UIAction(title: track.displayName, state: track.id == selectedID ? .on : .off) { [session] _ in
+                    session.selectSubtitle(track)
+                }
+            }
+            controller.transportBarCustomMenuItems = [
+                UIMenu(
+                    title: String(localized: "Subtitles"),
+                    image: UIImage(systemName: selectedID == nil ? "captions.bubble" : "captions.bubble.fill"),
+                    children: [off] + choices,
+                ),
+            ]
         }
 
         func playerViewController(_ controller: AVPlayerViewController, shouldPresent _: AVContentProposal) -> Bool {
@@ -118,48 +128,6 @@ struct PlayerView: UIViewControllerRepresentable {
             guard !answeredProposal else { return }
             answeredProposal = true
             onClose()
-        }
-    }
-}
-
-/// Full-screen subtitle picker over the player, with the device's language first.
-private struct SubtitlePicker: View {
-    let session: PlayerSession
-    let onDismiss: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            Text("Subtitles").font(.title)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    subtitleRow("Off", isSelected: session.selectedSubtitle == nil) {
-                        session.selectSubtitle(nil)
-                    }
-                    ForEach(session.subtitleTracks) { track in
-                        subtitleRow(track.displayName, isSelected: session.selectedSubtitle?.id == track.id) {
-                            session.selectSubtitle(track)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Button("Done", action: onDismiss)
-        }
-        .padding(80)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func subtitleRow(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-            onDismiss()
-        } label: {
-            HStack(spacing: 20) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? .white : .secondary)
-                Text(title)
-            }
-            .padding(.vertical, 8)
         }
     }
 }
