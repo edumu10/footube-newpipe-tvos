@@ -217,6 +217,16 @@
         }
       }
     },
+    "Clear Recent Searches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar búsquedas recientes"
+          }
+        }
+      }
+    },
     "Clear Watch History": {
       "localizations": {
         "es": {
@@ -1023,6 +1033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avance"
+          }
+        }
+      }
+    },
+    "Recent Searches": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsquedas recientes"
           }
         }
       }

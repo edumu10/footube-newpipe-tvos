@@ -9,6 +9,8 @@ struct VideoGrid: View {
     let videos: [VideoSummary]
     var onReachEnd: (() -> Void)?
     var onOpenChannel: ((ChannelRef) -> Void)?
+    /// Called when a card is played.
+    var onPlay: (() -> Void)?
 
     /// Wide gaps leave room for the focused card's lift and shadow.
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 48), count: 4)
@@ -16,7 +18,7 @@ struct VideoGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 64) {
             ForEach(videos) { video in
-                VideoGridCell(video: video, onOpenChannel: onOpenChannel)
+                VideoGridCell(video: video, onOpenChannel: onOpenChannel, onPlay: onPlay)
                     .onAppear {
                         if video.id == videos.last?.id {
                             onReachEnd?()
@@ -44,9 +46,9 @@ struct ContinueWatchingRow: View {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 48) {
                         ForEach(videos) { video in
-                            VideoGridCell(video: video, onOpenChannel: onOpenChannel) {
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel, onRemove: {
                                 watchHistory.removeFromContinueWatching(video.id)
-                            }
+                            })
                             .frame(width: 300)
                         }
                     }
@@ -63,6 +65,7 @@ struct ContinueWatchingRow: View {
 private struct VideoGridCell: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
+    var onPlay: (() -> Void)?
     var onRemove: (() -> Void)?
 
     @Environment(PlaybackController.self) private var playback
@@ -85,6 +88,7 @@ private struct VideoGridCell: View {
     private var card: some View {
         Button {
             playback.play(video)
+            onPlay?()
         } label: {
             VideoCard(video: video, thumbnail: thumbnail)
         }

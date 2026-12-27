@@ -7,10 +7,10 @@ public enum SubtitlePreference {
     public static func index(of preferred: String, in tags: [String?]) -> Int? {
         let wanted = preferred.lowercased()
         let candidates = tags.map { $0?.lowercased() }
-        let language = language(of: wanted)
+        let bare = language(of: wanted)
         return candidates.firstIndex(of: wanted)
-            ?? candidates.firstIndex(of: language)
-            ?? candidates.firstIndex { $0.map(Self.language) == language }
+            ?? candidates.firstIndex(of: bare)
+            ?? candidates.firstIndex { $0.map { language(of: $0) } == bare }
     }
 
     private static func language(of tag: String) -> String {

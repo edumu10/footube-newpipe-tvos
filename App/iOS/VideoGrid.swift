@@ -8,13 +8,15 @@ struct VideoGrid: View {
     let videos: [VideoSummary]
     var onReachEnd: (() -> Void)?
     var onOpenChannel: ((ChannelRef) -> Void)?
+    /// Called when a card is played.
+    var onPlay: (() -> Void)?
 
     @ScaledMetric(relativeTo: .body) private var minimumWidth: CGFloat = 300
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 16, alignment: .top)], alignment: .leading, spacing: 24) {
             ForEach(videos) { video in
-                VideoGridCell(video: video, onOpenChannel: onOpenChannel)
+                VideoGridCell(video: video, onOpenChannel: onOpenChannel, onPlay: onPlay)
                     .onAppear {
                         if video.id == videos.last?.id {
                             onReachEnd?()
@@ -42,9 +44,9 @@ struct ContinueWatchingRow: View {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 16) {
                         ForEach(videos) { video in
-                            VideoGridCell(video: video, onOpenChannel: onOpenChannel) {
+                            VideoGridCell(video: video, onOpenChannel: onOpenChannel, onRemove: {
                                 watchHistory.removeFromContinueWatching(video.id)
-                            }
+                            })
                             .frame(width: 240)
                         }
                     }
@@ -60,6 +62,7 @@ struct ContinueWatchingRow: View {
 private struct VideoGridCell: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
+    var onPlay: (() -> Void)?
     var onRemove: (() -> Void)?
 
     @Environment(PlaybackController.self) private var playback
@@ -68,6 +71,7 @@ private struct VideoGridCell: View {
     var body: some View {
         Button {
             playback.play(video)
+            onPlay?()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 VideoThumbnail(video: video, progress: watchHistory.progress(for: video.id), isWatched: watchHistory.isWatched(video.id))

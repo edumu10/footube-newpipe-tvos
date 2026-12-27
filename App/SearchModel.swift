@@ -16,11 +16,35 @@ final class SearchModel {
     /// YouTube's completions for the typed text, shown under the search field.
     private(set) var suggestions: [String] = []
 
+    /// The last searches, newest first, shown while the field is empty.
+    private(set) var recentSearches: [String]
+
+    private let searchHistory: SearchHistory
     private let catalog: any Catalog
     private var next: PageCursor?
 
-    init(catalog: any Catalog) {
+    init(catalog: any Catalog, searchHistory: SearchHistory = SearchHistory()) {
         self.catalog = catalog
+        self.searchHistory = searchHistory
+        recentSearches = searchHistory.queries()
+    }
+
+    /// Keeps a submitted query. Searches run while typing, so running one is no reason to keep it.
+    func remember(_ query: String) {
+        searchHistory.add(query)
+        recentSearches = searchHistory.queries()
+    }
+
+    /// A result was opened: keeps the query that found it.
+    func resultOpened() {
+        if let searchedQuery {
+            remember(searchedQuery)
+        }
+    }
+
+    func clearRecentSearches() {
+        searchHistory.clear()
+        recentSearches = []
     }
 
     /// Debounces typing: suggestions first, then the search itself. An empty query keeps the last
