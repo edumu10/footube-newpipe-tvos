@@ -3,18 +3,21 @@ import FooTubeCore
 import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
-/// SponsorBlock skip buttons use its `contextualActions`; subtitles are chosen from a menu in the
-/// transport bar, so nothing stays over the video; chapters are the item's navigation markers; "Up
+/// SponsorBlock skip buttons use its `contextualActions`; the subtitle menu and the favorite button are
+/// in the transport bar, so nothing stays over the video; chapters are the item's navigation markers; "Up
 /// next" is the system content proposal at the end.
 struct PlayerView: UIViewControllerRepresentable {
     let session: PlayerSession
+    let favoriteVideos: FavoriteVideosModel
     /// The user (or the countdown) accepted the Up next proposal.
     let onPlayNext: (VideoSummary) -> Void
     /// The user declined the Up next proposal: the player closes.
     let onClose: () -> Void
+    /// Shows a message when a favorite couldn't be saved.
+    let onError: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(session: session, onPlayNext: onPlayNext, onClose: onClose)
+        Coordinator(session: session, favoriteVideos: favoriteVideos, onPlayNext: onPlayNext, onClose: onClose, onError: onError)
     }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
@@ -24,7 +27,7 @@ struct PlayerView: UIViewControllerRepresentable {
         controller.delegate = context.coordinator
         context.coordinator.observe(controller)
         context.coordinator.trackSkipAction(in: controller)
-        context.coordinator.trackSubtitleMenu(in: controller)
+        context.coordinator.trackTransportBar(in: controller)
         session.start()
         return controller
     }
@@ -39,16 +42,26 @@ struct PlayerView: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, @MainActor AVPlayerViewControllerDelegate {
         let session: PlayerSession
+        private let favoriteVideos: FavoriteVideosModel
         private let onPlayNext: (VideoSummary) -> Void
         private let onClose: () -> Void
+        private let onError: (String) -> Void
         private var observation: NSKeyValueObservation?
         /// The proposal is answered once (the countdown and a button press can race).
         private var answeredProposal = false
 
-        init(session: PlayerSession, onPlayNext: @escaping (VideoSummary) -> Void, onClose: @escaping () -> Void) {
+        init(
+            session: PlayerSession,
+            favoriteVideos: FavoriteVideosModel,
+            onPlayNext: @escaping (VideoSummary) -> Void,
+            onClose: @escaping () -> Void,
+            onError: @escaping (String) -> Void,
+        ) {
             self.session = session
+            self.favoriteVideos = favoriteVideos
             self.onPlayNext = onPlayNext
             self.onClose = onClose
+            self.onError = onError
         }
 
         func observe(_ controller: AVPlayerViewController) {
@@ -79,21 +92,25 @@ struct PlayerView: UIViewControllerRepresentable {
             } ?? []
         }
 
-        /// Keeps the transport bar's subtitle menu (Off plus the video's tracks) up to date. Separate
-        /// from the skip action, so a segment starting never rebuilds a menu that is open.
-        func trackSubtitleMenu(in controller: AVPlayerViewController) {
-            let (tracks, selectedID) = withObservationTracking {
-                (session.subtitleTracks, session.selectedSubtitle?.id)
+        /// Keeps the transport bar's subtitle menu and favorite button up to date. Separate from the skip
+        /// action, so a segment starting never rebuilds a menu that is open.
+        func trackTransportBar(in controller: AVPlayerViewController) {
+            let items = withObservationTracking {
+                [subtitleMenu(), favoriteAction()].compactMap(\.self)
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
-                    self?.trackSubtitleMenu(in: controller)
+                    self?.trackTransportBar(in: controller)
                 }
             }
-            guard !tracks.isEmpty else {
-                controller.transportBarCustomMenuItems = []
-                return
-            }
+            controller.transportBarCustomMenuItems = items
+        }
+
+        /// Off plus the video's tracks; nil for a video without subtitles.
+        private func subtitleMenu() -> UIMenuElement? {
+            let tracks = session.subtitleTracks
+            let selectedID = session.selectedSubtitle?.id
+            guard !tracks.isEmpty else { return nil }
             let off = UIAction(title: String(localized: "Off"), state: selectedID == nil ? .on : .off) { [session] _ in
                 session.selectSubtitle(nil)
             }
@@ -102,13 +119,25 @@ struct PlayerView: UIViewControllerRepresentable {
                     session.selectSubtitle(track)
                 }
             }
-            controller.transportBarCustomMenuItems = [
-                UIMenu(
-                    title: String(localized: "Subtitles"),
-                    image: UIImage(systemName: selectedID == nil ? "captions.bubble" : "captions.bubble.fill"),
-                    children: [off] + choices,
-                ),
-            ]
+            return UIMenu(
+                title: String(localized: "Subtitles"),
+                image: UIImage(systemName: selectedID == nil ? "captions.bubble" : "captions.bubble.fill"),
+                children: [off] + choices,
+            )
+        }
+
+        /// A heart, filled while the video is a favorite; nil when played by ID only (no title to list).
+        private func favoriteAction() -> UIMenuElement? {
+            guard let video = session.video else { return nil }
+            let isFavorite = favoriteVideos.contains(video.id)
+            return UIAction(
+                title: isFavorite ? String(localized: "Remove from Favorite Videos") : String(localized: "Add to Favorite Videos"),
+                image: UIImage(systemName: isFavorite ? "heart.fill" : "heart"),
+            ) { [favoriteVideos, onError] _ in
+                if let message = favoriteVideos.toggle(video) {
+                    onError(message)
+                }
+            }
         }
 
         func playerViewController(_ controller: AVPlayerViewController, shouldPresent _: AVContentProposal) -> Bool {

@@ -97,6 +97,16 @@
         }
       }
     },
+    "Add to Favorite Videos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a vídeos favoritos"
+          }
+        }
+      }
+    },
     "Add to Favorites": {
       "localizations": {
         "es": {
@@ -437,6 +447,16 @@
         }
       }
     },
+    "Couldn't save Favorite Videos: %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido guardar los vídeos favoritos: %@"
+          }
+        }
+      }
+    },
     "Couldn't save the group: %@": {
       "localizations": {
         "es": {
@@ -563,6 +583,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Favorito"
+          }
+        }
+      }
+    },
+    "Favorite Videos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vídeos favoritos"
+          }
+        }
+      }
+    },
+    "Favorite Videos is full (%lld videos). Remove one to add another.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de vídeos favoritos está llena (%lld vídeos). Quita uno para añadir otro."
           }
         }
       }
@@ -887,6 +927,16 @@
         }
       }
     },
+    "No Favorite Videos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin vídeos favoritos"
+          }
+        }
+      }
+    },
     "No History": {
       "localizations": {
         "es": {
@@ -1117,6 +1167,16 @@
         }
       }
     },
+    "Press and hold a video and choose Add to Favorite Videos, or use the heart in the player.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado un vídeo y elige Añadir a vídeos favoritos, o usa el corazón del reproductor."
+          }
+        }
+      }
+    },
     "Press and hold a video and choose Add to Watch Later.": {
       "localizations": {
         "es": {
@@ -1183,6 +1243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar de Seguir viendo"
+          }
+        }
+      }
+    },
+    "Remove from Favorite Videos": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de vídeos favoritos"
           }
         }
       }

@@ -62,8 +62,8 @@ final class PlayerSession: Identifiable {
         private(set) var position = 0.0
     #endif
 
-    /// Title, channel and thumbnail for the History tab; nil when played by ID only.
-    private let video: VideoSummary?
+    /// Title, channel and thumbnail for the History tab and the favorite videos; nil when played by ID only.
+    let video: VideoSummary?
     private let catalog: any Catalog
     private let sponsorBlock: SponsorBlockClient
     private let history: WatchHistoryModel

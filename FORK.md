@@ -25,6 +25,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
    - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). No se exportan.
+- **Función añadida: vídeos favoritos (solo Apple TV)**
+   - Mantén pulsado un vídeo o usa el corazón de la barra de reproducción para marcarlo; la pestaña *Vídeos favoritos* los lista, el último marcado primero. Es una lista aparte de los canales favoritos y de *Ver más tarde*.
+   - Solo en el dispositivo (`FavoriteVideos.swift`), hasta 300 vídeos: con la lista llena avisa en vez de borrar los antiguos. En iPhone/iPad no aparece.
 - **Función añadida: grupos de canales**
    - En el menú de mantener pulsado un canal, *Grupos* lo añade a uno o varios o crea uno nuevo; cada grupo es un filtro después de *Favoritos*. Manteniendo pulsado el grupo se cambia el nombre o se elimina, sin dar de baja sus canales. Solo en el dispositivo (`ChannelGroups.swift`).
 - **Función añadida: *Seguir viendo***

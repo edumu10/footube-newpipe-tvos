@@ -25,7 +25,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 - **Chapters** from the video description in the player's Chapters row, with thumbnails.
 - **Scrubbing thumbnails**: pictures above the timeline while scrubbing or fast-forwarding (videos; not live streams).
 - **Up next**: when a video ends, a related video (preferably from the same channel) plays after a 10-second countdown.
-- **Resume** where you left off, plus **History** and **Watch Later** tabs (long-press a video for the menu).
+- **Resume** where you left off, plus **History** and **Watch Later** tabs (long-press a video for the menu). Apple TV also has a **Favorite Videos** tab, for videos to keep: mark them in the same menu or with the heart in the player.
 - **Sync (optional)**: subscriptions, Watch Later, History with resume positions and SponsorBlock settings stay the same on every Apple TV of the household, through your own server on Cloudflare's free plan.
 - **Settings**: SponsorBlock behavior per category, hiding watched videos in Subscriptions, **NewPipe subscription import/export**, sync status, clearing History and Watch Later, version, when a sideloaded install expires, and credits.
 - Interface in English and Spanish; dates and counts in your device's language. Video titles stay in the video's own language: YouTube translates them in every list, so FooTube looks up each video's original title once (`youtube.com/oembed`, else the video's player data) and remembers it.
@@ -188,8 +188,8 @@ curl -X POST https://footube-sync.<subdomain>.workers.dev/v1/inbox \
 
 ## Using it
 
-- **Tabs:** Subscriptions, Search, Watch Later, History, Settings (on iPad, the tab bar can turn into a sidebar).
-- **Long press** a video: open its channel, add to or remove from Watch Later. On iPhone and iPad, swipe left in Watch Later and History to remove a video, and pull down to refresh.
+- **Tabs:** Subscriptions, Search, Watch Later, Favorite Videos (Apple TV only), History, Settings (on iPad, the tab bar can turn into a sidebar).
+- **Long press** a video: open its channel, add to or remove from Watch Later and, on Apple TV, Favorite Videos. On iPhone and iPad, swipe left in Watch Later and History to remove a video, and pull down to refresh.
 - **Menu button** (Apple TV): goes back one level; on a tab's main screen it moves to the tab bar; on the tab bar it leaves the app (tvOS convention). Going up to the tab bar and back down returns a tab to its main screen.
 - **Player on iPhone and iPad:** the system player full screen; **Chapters** opens the chapter list, a **Skip** button appears for SponsorBlock segments set to "Show Skip Button", Picture in Picture starts from its button or when you leave the app while a video plays, AirPlay from its button. Close the player with ✕ or a swipe down.
 - **Appearance** follows the device setting (Apple TV: Settings → General → Appearance).

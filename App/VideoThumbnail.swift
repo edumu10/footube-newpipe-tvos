@@ -41,7 +41,8 @@ struct VideoThumbnail: View {
 }
 
 /// The long-press menu of a video: "Open <channel>" (when `onOpenChannel` is set), Add to / Remove
-/// from Watch Later and, in that row, Remove from Continue Watching (`onRemove`).
+/// from Watch Later, on Apple TV Add to / Remove from Favorite Videos and, in that row, Remove from
+/// Continue Watching (`onRemove`).
 struct VideoMenu: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
@@ -64,6 +65,9 @@ struct VideoMenu: View {
                 watchLater.toggle(video)
             }
         }
+        #if os(tvOS)
+            FavoriteVideoButton(video: video)
+        #endif
         if let onRemove {
             Button("Remove from Continue Watching", systemImage: "minus.circle", action: onRemove)
         }
