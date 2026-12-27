@@ -37,7 +37,7 @@ Run (device):  scripts/run-ios-device.sh [launch args]  (first paired iPhone/iPa
 Core logic is shared and already tested; new Core code (URL scheme parsing, ID extraction for the Shortcut docs if any) gets unit tests. `scripts/check.sh task` builds both platforms with warnings as errors. iOS UI: Simulator screenshots of each tab on iPhone and iPad; one XCUITest per platform for the basic play path (search → play → back). Sync between an iPhone Simulator and the `Apple TV` Simulator against `wrangler dev`: subscription, Watch Later, resume position. Shortcut: manual on a real iPhone by the owner.
 
 ## Boundaries
-- **Always:** keep tvOS behaviour unchanged (all existing UI tests pass); share models, split views; new strings in `Localizable.xcstrings` with German.
+- **Always:** keep tvOS behaviour unchanged (all existing UI tests pass); share models, split views; new strings in `Localizable.xcstrings` with Spanish.
 - **Ask first:** new targets (extensions, widgets), background modes beyond PiP audio, any change to the format policy, a different inbox token scope.
 - **Never:** fork FooTubeCore per platform; put the household sync token into a Shortcut (only the add-only inbox token).
 

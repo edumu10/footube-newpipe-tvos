@@ -11,7 +11,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackupServer.swift`: servidor HTTP local temporal para Apple TV (tvOS no tiene selector de archivos), con token aleatorio en la URL, puerto efímero y parada automática al salir de la página o tras 10 minutos.
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
-  - Textos nuevos en `App/Localizable.xcstrings` (inglés, alemán y español).
+  - Textos nuevos en `App/Localizable.xcstrings` (inglés y español).
 - **Función añadida: selector de subtítulos en el reproductor**
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.

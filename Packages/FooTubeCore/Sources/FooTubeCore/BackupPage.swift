@@ -60,20 +60,6 @@ enum BackupPage {
         unreadable: "This isn't a NewPipe subscriptions.json file.",
         offline: "Couldn't reach the Apple TV. Check that the transfer page is still open there."
       },
-      de: {
-        title: "Abos übertragen",
-        importTitle: "Auf das Apple TV importieren",
-        importText: "Wähle eine aus NewPipe exportierte subscriptions.json. Deine bisherigen Kanäle bleiben erhalten.",
-        importButton: "Datei auswählen",
-        exportTitle: "Kopie sichern",
-        exportText: "Lade die auf dem Apple TV gespeicherten Kanäle herunter.",
-        exportButton: "Herunterladen",
-        sending: "Wird importiert …",
-        done: "Importierte Kanäle: {imported}. Übersprungen: {skipped}.",
-        tooLarge: "Die Datei ist zu groß (höchstens 2 MB).",
-        unreadable: "Das ist keine subscriptions.json von NewPipe.",
-        offline: "Das Apple TV ist nicht erreichbar. Prüfe, ob die Übertragungsseite dort noch geöffnet ist."
-      },
       es: {
         title: "Transferir suscripciones",
         importTitle: "Importar al Apple TV",
