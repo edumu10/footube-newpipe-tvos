@@ -687,6 +687,16 @@
         }
       }
     },
+    "Load More": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar más"
+          }
+        }
+      }
+    },
     "Loading video…": {
       "localizations": {
         "es": {
@@ -1563,6 +1573,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta acción no se puede deshacer."
+          }
+        }
+      }
+    },
+    "This channel has no full videos. Turn off Full Videos Only to see its Shorts and live streams.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este canal no tiene vídeos completos. Desactiva «Solo vídeos completos» para ver sus Shorts y directos."
+          }
+        }
+      }
+    },
+    "This channel has no videos.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este canal no tiene vídeos."
           }
         }
       }

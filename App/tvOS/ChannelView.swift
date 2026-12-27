@@ -12,10 +12,6 @@ struct ChannelView: View {
         _model = State(initialValue: ChannelModel(catalog: catalog, channel: channel))
     }
 
-    private var shownVideos: [VideoSummary] {
-        fullVideosOnly ? model.videos.filter(\.isFullVideo) : model.videos
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 48) {
@@ -27,10 +23,23 @@ struct ChannelView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
                 // All uploads belong to this channel, so no "Open channel" menu here.
-                VideoGrid(videos: shownVideos, onReachEnd: model.loadMore)
+                VideoGrid(videos: model.shownVideos, onReachEnd: model.loadMore)
                 if model.isLoadingMore {
                     ProgressView().frame(maxWidth: .infinity)
                 }
+                if model.showsLoadMoreButton {
+                    Button("Load More", action: model.loadMoreFromButton)
+                        .frame(maxWidth: .infinity)
+                } else if model.hidesEverything {
+                    Text("This channel has no full videos. Turn off Full Videos Only to see its Shorts and live streams.")
+                        .foregroundStyle(.secondary)
+                } else if model.isEmpty {
+                    Text("This channel has no videos.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .onChange(of: fullVideosOnly, initial: true) { _, isOn in
+                model.setFullVideosOnly(isOn)
             }
             .padding(80)
         }

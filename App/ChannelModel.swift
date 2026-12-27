@@ -14,6 +14,9 @@ final class ChannelModel {
 
     private let catalog: any Catalog
     private var next: PageCursor?
+    private var fullVideosOnly = true
+    /// Loading stopped without enough videos to show: only the button goes on.
+    private var needsButton = false
 
     init(catalog: any Catalog, channel: ChannelRef) {
         self.catalog = catalog
@@ -39,23 +42,70 @@ final class ChannelModel {
             videos = [].appendingUnique(loaded.videos.items)
             next = loaded.videos.next
             error = nil
+            fill()
         } catch {
             self.error = error.userMessage
         }
     }
 
-    /// The next page of uploads, once the last card appeared.
+    var shownVideos: [VideoSummary] {
+        fullVideosOnly ? videos.filter(\.isFullVideo) : videos
+    }
+
+    var showsLoadMoreButton: Bool {
+        needsButton && !isLoadingMore
+    }
+
+    /// Everything is loaded and there is nothing to show.
+    var isEmpty: Bool {
+        page != nil && next == nil && !isLoadingMore && shownVideos.isEmpty
+    }
+
+    /// `isEmpty` only because of the filter.
+    var hidesEverything: Bool {
+        isEmpty && !videos.isEmpty
+    }
+
+    /// Shows only full videos, or everything, and loads more if that leaves too few on screen.
+    func setFullVideosOnly(_ isOn: Bool) {
+        fullVideosOnly = isOn
+        needsButton = false
+        fill()
+    }
+
+    /// More uploads, once the last card appeared.
     func loadMore() {
+        guard !needsButton else { return }
+        loadPages(wanted: 1)
+    }
+
+    /// The Load More button.
+    func loadMoreFromButton() {
+        loadPages(wanted: max(1, UploadsBatch.firstScreen - shownVideos.count))
+    }
+
+    /// Loads on while the videos don't fill a screen: with too few, no card may appear that would.
+    private func fill() {
+        let missing = UploadsBatch.firstScreen - shownVideos.count
+        if page != nil, missing > 0 {
+            loadPages(wanted: missing)
+        }
+    }
+
+    private func loadPages(wanted: Int) {
         guard let cursor = next, !isLoadingMore else { return }
         isLoadingMore = true
+        let onlyFull = fullVideosOnly
         Task {
-            defer { isLoadingMore = false }
-            do throws(CatalogError) {
-                let more = try await catalog.moreChannelVideos(cursor)
-                videos = videos.appendingUnique(more.items)
-                next = more.next
-            } catch {
-                self.error = error.userMessage
+            let batch = await catalog.moreUploads(after: cursor, known: videos, wanted: wanted) { !onlyFull || $0.isFullVideo }
+            videos = batch.videos
+            next = batch.next
+            needsButton = !batch.isEnough && batch.next != nil
+            error = batch.error?.userMessage
+            isLoadingMore = false
+            if onlyFull != fullVideosOnly { // changed meanwhile
+                needsButton = false
+                fill()
             }
         }
     }

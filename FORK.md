@@ -31,6 +31,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.
    - `App/tvOS/ChannelView.swift` y `App/iOS/ChannelView.swift` filtran por defecto y ofrecen el interruptor *Full Videos Only* (`DevicePreference.fullVideosOnlyInChannel`).
+   - Si las primeras páginas solo traen Shorts, sigue cargando hasta 5 páginas seguidas; después ofrece *Cargar más* (`UploadsBatch.swift`).
    - Tests offline en `Packages/FooTubeCore/Tests/FooTubeCoreTests/CatalogMappingTests.swift`.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 
