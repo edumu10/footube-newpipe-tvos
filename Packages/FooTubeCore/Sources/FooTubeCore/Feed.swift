@@ -4,18 +4,29 @@ import os
 /// Latest uploads across subscriptions, newest first.
 public struct FeedSnapshot: Codable, Hashable, Sendable {
     public let fetchedAt: Date
+    /// The newest uploads overall, then older ones kept so that every channel can be shown alone.
     public let items: [VideoSummary]
 
     public init(fetchedAt: Date, items: [VideoSummary]) {
         self.fetchedAt = fetchedAt
         self.items = items
     }
+
+    /// The videos to list for one channel, or for all of them (nil): the newest `FeedService.limit`.
+    public func videos(from channelID: String?) -> [VideoSummary] {
+        guard let channelID else { return Array(items.prefix(FeedService.limit)) }
+        return items.filter { $0.channel?.id == channelID }
+    }
 }
 
 public struct FeedService: Sendable {
     /// Channels fetched in parallel; keeps the A8 and YouTube rate limits comfortable.
     static let maxConcurrentChannels = 4
+    /// Videos in the combined feed.
     static let limit = 120
+    /// Uploads kept of every channel, however old: with many subscriptions the combined feed only
+    /// reaches back a few days, and a channel that posts less often would look empty.
+    static let perChannel = 12
 
     private let catalog: any Catalog
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "feed")
@@ -69,13 +80,15 @@ public struct FeedService: Sendable {
         }
         logger.info("refreshed \(channels.count) channels, \(failures) failed")
         guard failures < channels.count || channels.isEmpty else { return (nil, avatars) }
-        return (FeedSnapshot(fetchedAt: .now, items: FeedMerger.merge(pages, limit: Self.limit)), avatars)
+        return (FeedSnapshot(fetchedAt: .now, items: FeedMerger.merge(pages, limit: Self.limit, perChannel: Self.perChannel)), avatars)
     }
 }
 
 enum FeedMerger {
     /// Newest first by parsed age; unknown ages keep their order at the end; duplicates dropped.
-    static func merge(_ pages: [[VideoSummary]], limit: Int) -> [VideoSummary] {
+    /// Keeps the newest `limit` videos, plus the first `perChannel` of every page.
+    static func merge(_ pages: [[VideoSummary]], limit: Int, perChannel: Int = 0) -> [VideoSummary] {
+        let kept = Set(pages.flatMap { $0.prefix(perChannel).map(\.id) })
         let unique = [VideoSummary]().appendingUnique(pages.flatMap(\.self))
         return unique.enumerated()
             .sorted { lhs, rhs in
@@ -83,7 +96,9 @@ enum FeedMerger {
                 let right = age(of: rhs.element.published ?? "") ?? .infinity
                 return left == right ? lhs.offset < rhs.offset : left < right
             }
-            .prefix(limit)
+            .map(\.element)
+            .enumerated()
+            .filter { $0.offset < limit || kept.contains($0.element.id) }
             .map(\.element)
     }
 

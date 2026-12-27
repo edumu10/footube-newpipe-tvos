@@ -52,9 +52,7 @@ struct SubscriptionsView: View {
     }
 
     private var videos: [VideoSummary] {
-        (feed.snapshot?.items ?? []).filter { video in
-            (selected.map { video.channel?.id == $0.id } ?? true) && !(hideWatched && watchHistory.isWatched(video.id))
-        }
+        (feed.snapshot?.videos(from: selected?.id) ?? []).filter { !(hideWatched && watchHistory.isWatched($0.id)) }
     }
 
     private var feedList: some View {

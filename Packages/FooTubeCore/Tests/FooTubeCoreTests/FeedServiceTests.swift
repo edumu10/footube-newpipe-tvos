@@ -95,6 +95,23 @@ struct FeedServiceTests {
         #expect(await catalog.peak == FeedService.maxConcurrentChannels)
     }
 
+    @Test func `a channel that posts rarely keeps its videos when busy channels fill the feed`() async throws {
+        func id(_ prefix: String, _ index: Int) -> String {
+            prefix + String(format: "%010d", index)
+        }
+        let busy = (0 ..< FeedService.limit).map { video(id("a", $0), channel: "A", "2 hours ago") }
+        let quiet = (0 ..< 30).map { video(id("b", $0), channel: "B", "hace 7 días") }
+        let service = FeedService(catalog: FakeChannels(uploads: ["A": busy, "B": quiet]))
+        let snapshot = try #require(await service.refresh(refs("A", "B")))
+        #expect(snapshot.videos(from: "B") == Array(quiet.prefix(FeedService.perChannel)))
+        #expect(snapshot.videos(from: nil) == busy)
+
+        // Offline for B: the next refresh takes its videos over from this snapshot.
+        let offline = FeedService(catalog: FakeChannels(uploads: ["A": busy], failing: ["B"]))
+        let next = try #require(await offline.refresh(refs("A", "B"), previous: snapshot))
+        #expect(next.videos(from: "B") == snapshot.videos(from: "B"))
+    }
+
     @Test func `equal ages follow channel order, not completion order`() async throws {
         // A finishes last, but is listed first.
         let catalog = FakeChannels(
