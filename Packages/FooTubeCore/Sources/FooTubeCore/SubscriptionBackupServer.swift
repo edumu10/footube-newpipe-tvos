@@ -198,7 +198,7 @@ public final class SubscriptionBackupServer {
 
     public var isRunning: Bool { listener != nil }
 
-    /// LAN URLs that open the transfer page (the first one is normally Wi-Fi).
+    /// URLs on the home network that open the transfer page, Ethernet or Wi-Fi first.
     public var urls: [URL] {
         guard let port else { return [] }
         return Self.localIPv4Addresses().compactMap { address in
@@ -229,11 +229,32 @@ public final class SubscriptionBackupServer {
         handlers.removeAll()
     }
 
-    /// Non-loopback IPv4 addresses of the device, for the LAN transfer URL.
+    /// The addresses another device at home can reach: private IPv4 ranges only, so neither public nor
+    /// link-local ones, nor those of a VPN (`utun…` interfaces, 100.64.0.0/10). `en…` interfaces
+    /// (Ethernet, Wi-Fi) come first.
+    public static func lanAddresses(_ candidates: [(interface: String, address: String)]) -> [String] {
+        let tunnels = ["utun", "ipsec", "ppp", "tun", "tap"]
+        let local = candidates.filter { candidate in
+            isPrivateIPv4(candidate.address) && !tunnels.contains { candidate.interface.hasPrefix($0) }
+        }
+        let isEthernet = { (candidate: (interface: String, address: String)) in candidate.interface.hasPrefix("en") }
+        return (local.filter(isEthernet) + local.filter { !isEthernet($0) }).map { $0.address }
+    }
+
+    private static func isPrivateIPv4(_ address: String) -> Bool {
+        let parts = address.split(separator: ".").compactMap { UInt8($0) }
+        guard parts.count == 4 else { return false }
+        return switch (parts[0], parts[1]) {
+        case (10, _), (172, 16 ... 31), (192, 168): true
+        default: false
+        }
+    }
+
+    /// The device's IPv4 addresses on the home network, for the transfer URL.
     public static func localIPv4Addresses() -> [String] {
-        var addresses: [String] = []
+        var addresses: [(interface: String, address: String)] = []
         var interfaces: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&interfaces) == 0 else { return addresses }
+        guard getifaddrs(&interfaces) == 0 else { return [] }
         defer { freeifaddrs(interfaces) }
         var cursor = interfaces
         while let current = cursor {
@@ -244,11 +265,9 @@ public final class SubscriptionBackupServer {
             var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
             guard inet_ntop(AF_INET, &socketAddress.sin_addr, &buffer, socklen_t(buffer.count)) != nil else { continue }
             let ip = String(decoding: buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }, as: UTF8.self)
-            if ip != "127.0.0.1" {
-                addresses.append(ip)
-            }
+            addresses.append((interface: String(cString: current.pointee.ifa_name), address: ip))
         }
-        return addresses
+        return lanAddresses(addresses)
     }
 
     private func stateChanged(_ state: NWListener.State) {

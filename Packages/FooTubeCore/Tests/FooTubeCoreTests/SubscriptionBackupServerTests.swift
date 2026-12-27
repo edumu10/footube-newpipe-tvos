@@ -81,6 +81,21 @@ struct SubscriptionBackupServerTests {
         #expect(store.channels().map(\.id) == [blender.id])
     }
 
+    @Test func `only home network addresses are offered, Ethernet and Wi-Fi first`() {
+        let addresses = SubscriptionBackupServer.lanAddresses([
+            (interface: "lo0", address: "127.0.0.1"),
+            (interface: "utun3", address: "100.101.102.103"),
+            (interface: "utun4", address: "10.8.0.2"),
+            (interface: "bridge0", address: "172.31.0.1"),
+            (interface: "en0", address: "169.254.10.20"),
+            (interface: "en0", address: "192.168.1.40"),
+            (interface: "en1", address: "10.0.0.7"),
+            (interface: "en2", address: "172.32.0.1"),
+            (interface: "en3", address: "83.45.12.9"),
+        ])
+        #expect(addresses == ["192.168.1.40", "10.0.0.7", "172.31.0.1"])
+    }
+
     @Test func `the address appears once the listener is ready`() async throws {
         let server = SubscriptionBackupServer(store: SubscriptionStore(defaults: freshDefaults()), token: token)
         try server.start()
