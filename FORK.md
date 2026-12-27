@@ -15,8 +15,11 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 - **Función añadida: selector de subtítulos en el reproductor**
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
-   - `App/tvOS/PlayerView.swift` añade la acción *Subtitles* en el menú contextual con un selector a pantalla completa (tvOS no admite `UIAlertController` con estilo `.actionSheet`); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
+   - `App/tvOS/PlayerView.swift` añade el menú *Subtítulos* a la barra de reproducción (solo se ve al mostrar los controles); `App/iOS/PlayerOverlay.swift` añade el botón y una hoja con la lista.
    - Preferencia local por dispositivo (`DevicePreference.subtitleLanguage`): elegir *Off* la borra.
+- **Función añadida: canales favoritos**
+   - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero.
+   - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
 - **Función añadida: canales solo con vídeos completos (sin Shorts)**
    - `Packages/FooTubeCore/Sources/FooTubeCore/Catalog.swift` detecta los lockups de Shorts en la pestaña *Videos* (y sus continuaciones) y marca `VideoSummary.isShort`; `isFullVideo` excluye Shorts, directos y estrenos programados.
    - `App/tvOS/ChannelView.swift` y `App/iOS/ChannelView.swift` filtran por defecto y ofrecen el interruptor *Full Videos Only* (`DevicePreference.fullVideosOnlyInChannel`).

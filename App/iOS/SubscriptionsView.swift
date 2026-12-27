@@ -37,7 +37,7 @@ struct SubscriptionsView: View {
                 }
             }
             .navigationTitle("Subscriptions")
-            .task(id: subscriptions.subscriptions.map(\.id)) {
+            .task(id: Set(subscriptions.subscriptions.map(\.id))) {
                 await feed.refresh(subscriptions.subscriptions)
             }
             .navigationDestination(for: ChannelRef.self) { channel in
@@ -60,7 +60,7 @@ struct SubscriptionsView: View {
     private var feedList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ChannelFilter(subscriptions: subscriptions.subscriptions, selectedID: $selectedID)
+                ChannelFilter(selectedID: $selectedID, onOpen: { path.append($0) })
                 VStack(alignment: .leading, spacing: 16) {
                     if let error = subscriptions.lastError {
                         ErrorMessage(message: error)
@@ -116,10 +116,13 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All" plus one avatar per subscribed channel in a horizontal row; tapping one filters the feed.
+/// "All" plus one avatar per subscribed channel in a horizontal row, favorites first; tapping one filters the
+/// feed, a long press opens its page or marks it as a favorite.
 private struct ChannelFilter: View {
-    let subscriptions: [Subscription]
     @Binding var selectedID: String?
+    let onOpen: (ChannelRef) -> Void
+
+    @Environment(SubscriptionsModel.self) private var subscriptions
 
     @ScaledMetric(relativeTo: .caption) private var avatarSize: CGFloat = 56
 
@@ -134,13 +137,24 @@ private struct ChannelFilter: View {
                         .frame(width: avatarSize, height: avatarSize)
                         .background(.fill.tertiary, in: .circle)
                 }
-                ForEach(subscriptions) { subscription in
+                ForEach(subscriptions.subscriptions) { subscription in
                     FilterItem(title: subscription.name, isSelected: selectedID == subscription.id, width: avatarSize + 20) {
                         selectedID = selectedID == subscription.id ? nil : subscription.id
                     } icon: {
                         RemoteImage(url: subscription.avatar, size: CGSize(width: avatarSize, height: avatarSize))
                             .frame(width: avatarSize, height: avatarSize)
                             .clipShape(.circle)
+                            .overlay(alignment: .bottomTrailing) {
+                                if subscriptions.isFavorite(subscription.id) {
+                                    FavoriteBadge()
+                                        .font(.caption2)
+                                        .padding(3)
+                                        .background(.background, in: .circle)
+                                }
+                            }
+                    }
+                    .contextMenu {
+                        ChannelMenu(channel: subscription.channel, onOpen: onOpen)
                     }
                 }
             }

@@ -8,36 +8,60 @@ import os
 @Observable
 final class SubscriptionsModel {
     private(set) var subscriptions: [Subscription] = []
+    /// IDs of the channels listed first. `subscriptions` is already in that order.
+    private(set) var favorites: Set<String> = []
     private(set) var lastError: String?
 
     /// Called after this model changed the store (`SyncModel` schedules a round).
     @ObservationIgnored var onLocalChange: (@MainActor () -> Void)?
 
     private let store: SubscriptionStore
+    private let favoriteStore: FavoriteChannels
     private let logger = Logger(subsystem: AppInfo.logSubsystem, category: "storage")
 
-    init(store: SubscriptionStore) {
+    init(store: SubscriptionStore, favoriteStore: FavoriteChannels = FavoriteChannels()) {
         self.store = store
-        subscriptions = store.channels()
+        self.favoriteStore = favoriteStore
+        favorites = favoriteStore.ids()
+        readChannels()
     }
 
     /// Reads the store again after sync merged other devices' changes into it.
     func reload() {
-        subscriptions = store.channels()
+        readChannels()
     }
 
     func isSubscribed(_ channelID: String) -> Bool {
         subscriptions.contains { $0.id == channelID }
     }
 
+    func isFavorite(_ channelID: String) -> Bool {
+        favorites.contains(channelID)
+    }
+
+    func toggleFavorite(_ channelID: String) {
+        setFavorite(!isFavorite(channelID), for: channelID)
+        readChannels()
+    }
+
+    private func setFavorite(_ isFavorite: Bool, for channelID: String) {
+        favoriteStore.set(isFavorite, for: channelID)
+        favorites = favoriteStore.ids()
+    }
+
+    private func readChannels() {
+        subscriptions = FavoriteChannels.favoritesFirst(store.channels(), favorites: favorites)
+    }
+
     func toggle(_ channel: ChannelRef, avatar: URL?) {
         do {
             if isSubscribed(channel.id) {
                 try store.unsubscribe(channel.id)
+                setFavorite(false, for: channel.id)
             } else {
                 try store.subscribe(channel, avatar: avatar)
             }
-            subscriptions = store.channels()
+            readChannels()
             lastError = nil
             onLocalChange?()
         } catch {
@@ -50,7 +74,7 @@ final class SubscriptionsModel {
     func fillAvatars(_ avatars: [String: URL]) {
         do {
             guard try store.fillAvatars(avatars) else { return }
-            subscriptions = store.channels()
+            readChannels()
             onLocalChange?()
         } catch {
             logger.error("Couldn't save avatars: \(error.localizedDescription, privacy: .public)")
@@ -71,7 +95,7 @@ final class SubscriptionsModel {
     @discardableResult
     func importBackupJSON(_ data: Data) throws -> SubscriptionBackup.ParseResult {
         let result = try store.importBackupJSON(data)
-        subscriptions = store.channels()
+        readChannels()
         lastError = nil
         onLocalChange?()
         return result
@@ -80,7 +104,7 @@ final class SubscriptionsModel {
     /// Refreshes the UI and schedules a sync after an external writer (the local transfer server)
     /// changed the store.
     func reloadAndNotifyChange() {
-        subscriptions = store.channels()
+        readChannels()
         onLocalChange?()
     }
 }

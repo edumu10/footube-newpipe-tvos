@@ -18,8 +18,8 @@ final class FeedModel {
 
     private let service: FeedService
     private let cache: FeedCache
-    /// Channel IDs the current snapshot was built from.
-    private var snapshotChannels: [String]?
+    /// Channel IDs the current snapshot was built from. A set: reordering (favorites) needs no refresh.
+    private var snapshotChannels: Set<String>?
     /// Latest subscriptions requested while a refresh was running.
     private var queued: [Subscription]?
 
@@ -32,7 +32,7 @@ final class FeedModel {
     /// Refreshes unless the snapshot already covers these channels and is fresh. `force` ignores
     /// freshness (Refresh button). A request arriving mid-refresh runs once the current one ends.
     func refresh(_ subscriptions: [Subscription], force: Bool = false) async {
-        let ids = subscriptions.map(\.id)
+        let ids = Set(subscriptions.map(\.id))
         if !force, ids == snapshotChannels, let fetchedAt = snapshot?.fetchedAt,
            Date.now.timeIntervalSince(fetchedAt) < Double(Self.freshness.components.seconds)
         {
@@ -55,7 +55,7 @@ final class FeedModel {
                 let (fresh, avatars) = await service.refreshWithAvatars(current.map(\.channel), previous: snapshot)
                 if let fresh {
                     snapshot = fresh
-                    snapshotChannels = current.map(\.id)
+                    snapshotChannels = Set(current.map(\.id))
                     lastError = nil
                     try? cache.save(fresh)
                 } else {
@@ -63,7 +63,7 @@ final class FeedModel {
                 }
                 onAvatars?(avatars)
             }
-            next = queued.flatMap { $0.map(\.id) == snapshotChannels ? nil : $0 }
+            next = queued.flatMap { Set($0.map(\.id)) == snapshotChannels ? nil : $0 }
         }
     }
 }

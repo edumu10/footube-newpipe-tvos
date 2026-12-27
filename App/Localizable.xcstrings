@@ -145,6 +145,22 @@
         }
       }
     },
+    "Add to Favorites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Favoriten hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a favoritos"
+          }
+        }
+      }
+    },
     "Add to Watch Later": {
       "localizations": {
         "de": {
@@ -749,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar suscripciones…"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorito"
           }
         }
       }
@@ -1469,6 +1501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Remove from Favorites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Favoriten entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de favoritos"
           }
         }
       }
@@ -2253,6 +2301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "El token contiene espacios u otros caracteres no permitidos. Pégalo de nuevo."
+          }
+        }
+      }
+    },
+    "This Apple TV has no address on your home network. Connect it to Wi-Fi or Ethernet and open this page again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Apple TV hat keine Adresse in deinem Heimnetz. Verbinde es mit WLAN oder Ethernet und öffne diese Seite erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Apple TV no tiene una dirección en tu red local. Conéctalo por Wi-Fi o Ethernet y vuelve a abrir esta página."
           }
         }
       }

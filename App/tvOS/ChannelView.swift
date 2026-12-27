@@ -58,10 +58,15 @@ struct ChannelView: View {
                         .lineLimit(2)
                         .frame(maxWidth: 1200, alignment: .leading)
                 }
-                Button(subscriptions.isSubscribed(model.channel.id) ? LocalizedStringKey("Unsubscribe") : LocalizedStringKey("Subscribe")) {
-                    subscriptions.toggle(model.page?.channel ?? model.channel, avatar: model.page?.avatar)
+                HStack(spacing: 24) {
+                    Button(subscriptions.isSubscribed(model.channel.id) ? LocalizedStringKey("Unsubscribe") : LocalizedStringKey("Subscribe")) {
+                        subscriptions.toggle(model.page?.channel ?? model.channel, avatar: model.page?.avatar)
+                    }
+                    .disabled(model.page == nil) // wait for the real name and avatar
+                    if subscriptions.isSubscribed(model.channel.id) {
+                        FavoriteButton(channelID: model.channel.id)
+                    }
                 }
-                .disabled(model.page == nil) // wait for the real name and avatar
                 Button {
                     fullVideosOnly.toggle()
                 } label: {

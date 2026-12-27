@@ -33,14 +33,14 @@ struct SubscriptionsView: View {
                     }
                 } else {
                     HStack(alignment: .top, spacing: 0) {
-                        ChannelSidebar(subscriptions: subscriptions.subscriptions, selectedID: $selectedID)
+                        ChannelSidebar(selectedID: $selectedID, onOpen: { path.append($0) })
                             .frame(width: 460)
                         feedColumn
                             .id(selected?.id) // a new filter starts at the top
                     }
                 }
             }
-            .task(id: subscriptions.subscriptions.map(\.id)) {
+            .task(id: Set(subscriptions.subscriptions.map(\.id))) {
                 await feed.refresh(subscriptions.subscriptions)
             }
             .navigationDestination(for: ChannelRef.self) { channel in
@@ -107,11 +107,16 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All" plus one row per subscribed channel. Selecting (not just focusing) a row filters the feed, so
+/// "All" plus one row per subscribed channel, favorites first. Selecting the selected channel again
+/// opens its page (its row shows a chevron), so the page is reachable without going up to the header;
+/// a long press offers that and the favorite mark for any row. Selecting (not just focusing) a row
+/// filters the feed, so
 /// moving left from the feed into the sidebar never changes the filter by accident.
 private struct ChannelSidebar: View {
-    let subscriptions: [Subscription]
     @Binding var selectedID: String?
+    let onOpen: (ChannelRef) -> Void
+
+    @Environment(SubscriptionsModel.self) private var subscriptions
 
     var body: some View {
         ScrollView {
@@ -124,13 +129,26 @@ private struct ChannelSidebar: View {
                         .frame(width: 64, height: 64)
                         .background(.gray.opacity(0.2), in: .circle)
                 }
-                ForEach(subscriptions) { subscription in
-                    SidebarRow(title: subscription.name, isSelected: selectedID == subscription.id) {
-                        selectedID = subscription.id
+                ForEach(subscriptions.subscriptions) { subscription in
+                    let isSelected = selectedID == subscription.id
+                    SidebarRow(
+                        title: subscription.name,
+                        isSelected: isSelected,
+                        isFavorite: subscriptions.isFavorite(subscription.id),
+                        opensWhenSelected: true,
+                    ) {
+                        if isSelected {
+                            onOpen(subscription.channel)
+                        } else {
+                            selectedID = subscription.id
+                        }
                     } icon: {
                         RemoteImage(url: subscription.avatar, size: CGSize(width: 64, height: 64))
                             .frame(width: 64, height: 64)
                             .clipShape(.circle)
+                    }
+                    .contextMenu {
+                        ChannelMenu(channel: subscription.channel, onOpen: onOpen)
                     }
                 }
             }
@@ -146,6 +164,9 @@ private struct ChannelSidebar: View {
 private struct SidebarRow<Icon: View>: View {
     let title: String
     let isSelected: Bool
+    var isFavorite = false
+    /// Selecting the row again opens a page: a chevron instead of the checkmark.
+    var opensWhenSelected = false
     let action: () -> Void
     @ViewBuilder let icon: Icon
 
@@ -158,12 +179,17 @@ private struct SidebarRow<Icon: View>: View {
                     .fontWeight(isSelected ? .semibold : .regular)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if isFavorite {
+                    FavoriteBadge()
+                        .font(.caption)
+                }
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    Image(systemName: opensWhenSelected ? "chevron.right" : "checkmark")
                         .font(.callout)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityHint(isSelected && opensWhenSelected ? Text("Opens the channel") : Text(verbatim: ""))
     }
 }
