@@ -29,7 +29,11 @@ final class SubscriptionsModel {
         groups = groupStore.groups()
         self.favoriteStore = favoriteStore
         favoriteStore.migrate(store.channels())
-        readFavorites()
+        do {
+            try favoriteStore.moveMarks(to: store)
+        } catch {
+            logger.error("Couldn't move favorites: \(error.localizedDescription, privacy: .public)") // tried again at the next launch
+        }
         readChannels()
     }
 
@@ -46,9 +50,9 @@ final class SubscriptionsModel {
         favorites.contains(channelID)
     }
 
-    /// Favorites that are still subscribed: sync can remove a channel and leave its mark behind.
+    /// The favorites; unsubscribing, here or on another device, ends the mark.
     var subscribedFavorites: Set<String> {
-        favorites.intersection(subscriptions.map(\.id))
+        favorites
     }
 
     /// `filter`, or `.all` when its channel, its group or the last favorite is gone.
@@ -85,13 +89,14 @@ final class SubscriptionsModel {
     }
 
     func toggleFavorite(_ channelID: String) {
-        setFavorite(!isFavorite(channelID), for: channelID)
-        readChannels()
-    }
-
-    private func setFavorite(_ isFavorite: Bool, for channelID: String) {
-        favoriteStore.set(isFavorite, for: channelID)
-        readFavorites()
+        do {
+            try store.setFavorite(!isFavorite(channelID), for: channelID)
+            readChannels()
+            lastError = nil
+            onLocalChange?()
+        } catch {
+            lastError = String(localized: "Couldn't save subscription: \(error.localizedDescription)")
+        }
     }
 
     /// Whether the favorite has another one before (-1) or after it (1).
@@ -101,24 +106,20 @@ final class SubscriptionsModel {
 
     func moveFavorite(_ channelID: String, by offset: Int) {
         favoriteStore.move(channelID, by: offset, visible: subscribedFavorites)
-        readFavorites()
         readChannels()
     }
 
-    private func readFavorites() {
-        favoriteOrder = favoriteStore.ordered()
-        favorites = Set(favoriteOrder)
-    }
-
     private func readChannels() {
-        subscriptions = FavoriteChannels.favoritesFirst(store.channels(), order: favoriteOrder)
+        let channels = store.channels()
+        favoriteOrder = favoriteStore.update(favorites: store.favorites(), channels: channels.map(\.id))
+        favorites = Set(favoriteOrder)
+        subscriptions = FavoriteChannels.favoritesFirst(channels, order: favoriteOrder)
     }
 
     func toggle(_ channel: ChannelRef, avatar: URL?) {
         do {
             if isSubscribed(channel.id) {
                 try store.unsubscribe(channel.id)
-                setFavorite(false, for: channel.id)
             } else {
                 try store.subscribe(channel, avatar: avatar)
             }

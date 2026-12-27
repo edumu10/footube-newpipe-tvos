@@ -1,13 +1,15 @@
 import Foundation
 
-/// Subscribed channels marked as favorites, listed before the others. Kept on this device only: the
-/// synced subscriptions document has no field for it, and devices with an older version would drop one.
+/// The user's order of the favorite channels, listed before the others. Kept on this device only; which
+/// channels are favorites is part of the subscriptions (`SubscriptionStore.favorites`) and synced.
 public struct FavoriteChannels {
     private let defaults: UserDefaults
     /// Channel IDs in the order the user gave them.
     private let key = "favoriteChannels.v2"
     /// Channel IDs without an order of their own.
     private let legacyKey = "favoriteChannels.v1"
+    /// Set once the favorites kept here, before they were synced, moved to the subscriptions.
+    private let adoptedKey = "favoriteChannels.adopted"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -29,6 +31,26 @@ public struct FavoriteChannels {
         let listed = Self.favoritesFirst(subscriptions, favorites: Set(legacy)).map(\.id).filter(legacy.contains)
         defaults.set(listed + legacy.filter { !listed.contains($0) }, forKey: key)
         defaults.removeObject(forKey: legacyKey)
+    }
+
+    /// Marks the favorites kept only here in `store`, once. Later this list is just an order.
+    public func moveMarks(to store: SubscriptionStore) throws {
+        guard !defaults.bool(forKey: adoptedKey) else { return }
+        try store.adoptFavorites(ordered())
+        defaults.set(true, forKey: adoptedKey)
+    }
+
+    /// The order after a change to the favorites, here or on another device: channels that aren't one
+    /// any more leave, new ones go last, in the order of `channels`.
+    public func update(favorites: Set<String>, channels: [String]) -> [String] {
+        for id in ordered() where !favorites.contains(id) {
+            set(false, for: id)
+        }
+        let known = ids()
+        for id in channels where favorites.contains(id) && !known.contains(id) {
+            set(true, for: id)
+        }
+        return ordered()
     }
 
     /// A new favorite goes last.

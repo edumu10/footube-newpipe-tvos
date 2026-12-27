@@ -58,13 +58,28 @@ public struct SubscriptionRecord: Codable, Hashable, Sendable {
     public var avatar: URL?
     public var changedAt: Date
     public var removedAt: Date?
+    /// Marked as a favorite. Merged on its own, by `favoriteChangedAt`: marking a channel never undoes
+    /// an unsubscribe, and the other way round. Both are nil until it was marked once, and in documents
+    /// of builds without favorites.
+    public var isFavorite: Bool?
+    public var favoriteChangedAt: Date?
 
-    public init(id: String, name: String, avatar: URL?, changedAt: Date, removedAt: Date? = nil) {
+    public init(
+        id: String,
+        name: String,
+        avatar: URL?,
+        changedAt: Date,
+        removedAt: Date? = nil,
+        isFavorite: Bool? = nil,
+        favoriteChangedAt: Date? = nil,
+    ) {
         self.id = id
         self.name = name
         self.avatar = avatar
         self.changedAt = changedAt
         self.removedAt = removedAt
+        self.isFavorite = isFavorite
+        self.favoriteChangedAt = favoriteChangedAt
     }
 
     public var subscription: Subscription {

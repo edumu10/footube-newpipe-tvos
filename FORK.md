@@ -24,7 +24,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
-   - `Packages/FooTubeCore/Sources/FooTubeCore/FavoriteChannels.swift` los guarda en cada dispositivo; no se sincronizan ni se exportan.
+   - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). No se exportan.
 - **Función añadida: grupos de canales**
    - En el menú de mantener pulsado un canal, *Grupos* lo añade a uno o varios o crea uno nuevo; cada grupo es un filtro después de *Favoritos*. Manteniendo pulsado el grupo se cambia el nombre o se elimina, sin dar de baja sus canales. Solo en el dispositivo (`ChannelGroups.swift`).
 - **Función añadida: *Seguir viendo***

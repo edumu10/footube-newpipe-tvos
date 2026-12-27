@@ -60,8 +60,10 @@ public struct SubscriptionStore: SyncableStore {
         if let live, live.name == name, live.avatar == avatar {
             return
         }
-        let record = SubscriptionRecord(id: channel.id, name: name, avatar: avatar, changedAt: SyncCoding.timestamp(now()))
+        var record = SubscriptionRecord(id: channel.id, name: name, avatar: avatar, changedAt: SyncCoding.timestamp(now()))
         if let index {
+            record.isFavorite = document.entries[index].isFavorite
+            record.favoriteChangedAt = document.entries[index].favoriteChangedAt
             document.entries[index] = record
         } else {
             document.entries.append(record)
@@ -89,13 +91,43 @@ public struct SubscriptionStore: SyncableStore {
         return changed
     }
 
-    /// Turns the subscription into a removal marker.
+    /// IDs of the subscribed channels marked as favorites.
+    public func favorites() -> Set<String> {
+        Set(document().entries.filter { $0.removedAt == nil && $0.isFavorite == true }.map(\.id))
+    }
+
+    /// Marks a subscribed channel as a favorite or not. `changedAt` stays, so this never competes with
+    /// subscribing and unsubscribing on other devices.
+    public func setFavorite(_ isFavorite: Bool, for channelID: String) throws {
+        var document = document()
+        guard let index = document.entries.firstIndex(where: { $0.id == channelID && $0.removedAt == nil }) else { return }
+        document.entries[index].mark(isFavorite, at: SyncCoding.timestamp(now()))
+        try save(document)
+    }
+
+    /// Takes over favorites kept before they were part of the subscriptions. They count as marked when
+    /// the subscription last changed, so any change made on purpose, here or elsewhere, is newer.
+    func adoptFavorites(_ channelIDs: [String]) throws {
+        guard !channelIDs.isEmpty else { return }
+        var document = document()
+        for index in document.entries.indices {
+            let entry = document.entries[index]
+            guard entry.removedAt == nil, entry.favoriteChangedAt == nil, channelIDs.contains(entry.id) else { continue }
+            document.entries[index].mark(true, at: entry.changedAt)
+        }
+        try save(document)
+    }
+
+    /// Turns the subscription into a removal marker, no longer a favorite.
     public func unsubscribe(_ channelID: String) throws {
         var document = document()
         guard let index = document.entries.firstIndex(where: { $0.id == channelID && $0.removedAt == nil }) else { return }
         let date = SyncCoding.timestamp(now())
         document.entries[index].changedAt = date
         document.entries[index].removedAt = date
+        if document.entries[index].isFavorite == true {
+            document.entries[index].mark(false, at: date)
+        }
         try save(document)
     }
 
@@ -117,6 +149,14 @@ public struct SubscriptionStore: SyncableStore {
     private func save(_ document: SubscriptionsDocument) throws(SyncDocumentError) {
         let entries = SyncMerge.withoutExpiredMarkers(document.entries, now: now())
         try replace(SubscriptionsDocument(entries: entries.sorted { $0.id < $1.id }))
+    }
+}
+
+private extension SubscriptionRecord {
+    /// Always later than the previous change, even one stamped by a device whose clock is ahead.
+    mutating func mark(_ isFavorite: Bool, at date: Date) {
+        self.isFavorite = isFavorite
+        favoriteChangedAt = favoriteChangedAt.map { max(date, SyncCoding.timestamp($0 + 0.0015)) } ?? date
     }
 }
 
@@ -144,6 +184,8 @@ extension SubscriptionStore {
                     name: channel.name,
                     avatar: existing.removedAt == nil ? existing.avatar : nil,
                     changedAt: date,
+                    isFavorite: existing.isFavorite,
+                    favoriteChangedAt: existing.favoriteChangedAt,
                 )
             } else {
                 document.entries.append(record)
