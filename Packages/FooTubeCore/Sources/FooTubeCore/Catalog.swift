@@ -195,8 +195,8 @@ public protocol Catalog: Sendable {
     func suggestions(_ query: String) async throws(CatalogError) -> [String]
 }
 
-/// Catalog backed by YouTube's InnerTube API via the vendored b5i/YouTubeKit (`InnerTubeKit`). Video
-/// titles are replaced by their originals (`OriginalTitles`); YouTube translates them in every list.
+/// Catalog backed by YouTube's InnerTube API via the vendored b5i/YouTubeKit (`InnerTubeKit`). YouTube
+/// translates video titles in every list; `OriginalTitles` chooses the one to show.
 public struct InnerTubeCatalog: Catalog {
     /// Thumbnails are downscaled for the A8: the smallest one at least this wide is used.
     static let preferredThumbnailWidth = 480
@@ -211,9 +211,14 @@ public struct InnerTubeCatalog: Catalog {
         self.titles = titles
     }
 
-    /// `page` with every video's original title (`OriginalTitles`) instead of YouTube's translation.
-    private func withOriginalTitles(_ page: ResultsPage) async -> ResultsPage {
-        await ResultsPage(items: titles.originals(for: page.items), channels: page.channels, next: page.next)
+    /// `page` with each video's title in the language to show (`OriginalTitles`).
+    private func withPreferredTitles(_ page: ResultsPage) async -> ResultsPage {
+        await ResultsPage(items: titles.preferred(for: page.items), channels: page.channels, next: page.next)
+    }
+
+    /// Code of the device's preferred language, e.g. `es`.
+    static var requestLanguage: String {
+        Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
     }
 
     /// YouTubeModel is a non-Sendable class; a fresh one per request keeps this type Sendable.
@@ -222,9 +227,7 @@ public struct InnerTubeCatalog: Catalog {
     /// parses English, German and Spanish relative ages.
     private static func model() -> YouTubeModel {
         let model = YouTubeModel()
-        let language = Locale.preferredLanguages.first
-            .flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
-        model.selectedLocale = "\(language)-\(Locale.current.region?.identifier ?? "US")"
+        model.selectedLocale = "\(requestLanguage)-\(Locale.current.region?.identifier ?? "US")"
         return model
     }
 
@@ -245,7 +248,7 @@ public struct InnerTubeCatalog: Catalog {
                 subscriberCount: header.subscriberCount,
                 videoCount: Self.nonEmpty(header.videoCount),
                 description: Self.nonEmpty(header.shortDescription),
-                videos: withOriginalTitles(Self.page(uploads.videos, token: uploads.continuation, visitorData: nil, channel: ref, shortIDs: uploads.shortIDs)),
+                videos: withPreferredTitles(Self.page(uploads.videos, token: uploads.continuation, visitorData: nil, channel: ref, shortIDs: uploads.shortIDs)),
             )
         } catch {
             logger.error("channel \(id, privacy: .private(mask: .hash)) failed: \(error.localizedDescription, privacy: .public)")
@@ -257,7 +260,7 @@ public struct InnerTubeCatalog: Catalog {
         do {
             let response = try await ChannelVideosResponse.Continuation
                 .sendThrowingRequest(youtubeModel: Self.model(), data: [.continuation: cursor.token])
-            return await withOriginalTitles(Self.page(response.videos, token: response.continuation, visitorData: nil, channel: cursor.channel, shortIDs: response.shortIDs))
+            return await withPreferredTitles(Self.page(response.videos, token: response.continuation, visitorData: nil, channel: cursor.channel, shortIDs: response.shortIDs))
         } catch {
             logger.error("channel continuation failed: \(error.localizedDescription, privacy: .public)")
             throw .requestFailed(error.localizedDescription)
@@ -267,7 +270,7 @@ public struct InnerTubeCatalog: Catalog {
     public func search(_ query: String) async throws(CatalogError) -> ResultsPage {
         do {
             let response = try await SearchResponse.sendThrowingRequest(youtubeModel: Self.model(), data: [.query: query])
-            return await withOriginalTitles(Self.page(response.results, token: response.continuationToken, visitorData: response.visitorData))
+            return await withPreferredTitles(Self.page(response.results, token: response.continuationToken, visitorData: response.visitorData))
         } catch {
             logger.error("search failed: \(error.localizedDescription, privacy: .public)")
             throw .requestFailed(error.localizedDescription)
@@ -279,7 +282,7 @@ public struct InnerTubeCatalog: Catalog {
         data[.visitorData] = cursor.visitorData
         do {
             let response = try await SearchResponse.Continuation.sendThrowingRequest(youtubeModel: Self.model(), data: data)
-            return await withOriginalTitles(Self.page(response.results, token: response.continuationToken, visitorData: cursor.visitorData))
+            return await withPreferredTitles(Self.page(response.results, token: response.continuationToken, visitorData: cursor.visitorData))
         } catch {
             logger.error("search continuation failed: \(error.localizedDescription, privacy: .public)")
             throw .requestFailed(error.localizedDescription)
@@ -292,7 +295,7 @@ public struct InnerTubeCatalog: Catalog {
             return await VideoDetails(
                 chapters: Self.chapters(response.chapters ?? []),
                 channelID: response.channel.flatMap { $0.channelId.isEmpty ? nil : $0.channelId },
-                related: titles.originals(for: Self.page(response.recommendedVideos, token: nil, visitorData: nil).items),
+                related: titles.preferred(for: Self.page(response.recommendedVideos, token: nil, visitorData: nil).items),
             )
         } catch {
             logger.error("details \(id, privacy: .private(mask: .hash)) failed: \(error.localizedDescription, privacy: .public)")
