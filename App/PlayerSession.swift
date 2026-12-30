@@ -42,7 +42,7 @@ final class PlayerSession: Identifiable {
 
     /// Non-sponsor segment the playhead is in; the player shows a skip button for it.
     private(set) var offeredSegment: SkipSegment?
-    /// Brief message after an automatic skip.
+    /// Brief message after an automatic skip, or about a queued video left out before this one.
     private(set) var notice: String?
     /// Subtitle tracks available in this video's stream; empty when there are none.
     private(set) var subtitleTracks: [SubtitleTrack] = []
@@ -515,11 +515,11 @@ final class PlayerSession: Identifiable {
         )
     }
 
-    private func show(notice text: String) {
+    func show(notice text: String, for duration: Duration = .seconds(3)) {
         notice = text
         noticeTask?.cancel()
         noticeTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
             self?.notice = nil
         }

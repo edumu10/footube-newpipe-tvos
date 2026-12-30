@@ -13,6 +13,8 @@ struct RootView: View {
     @State var feed: FeedModel
     @State private var favoriteVideos = FavoriteVideosModel()
     @State private var didAutoplay = false
+    /// The player's cover is on screen, or still closing: an alert has to wait until it's gone.
+    @State private var playerIsOpen = false
     @State private var selectedTab: TabID = .subscriptions
     /// Navigation path (pushed channel pages) of each tab.
     @State private var paths: [TabID: [ChannelRef]] = [:]
@@ -75,10 +77,11 @@ struct RootView: View {
             if !$0 {
                 playback.close()
             }
-        }), onDismiss: restoreTabBar) {
+        }), onDismiss: playerClosed) {
             if let session = playback.session {
                 PlayerView(session: session, playback: playback, favoriteVideos: favoriteVideos)
                     .id(session.id)
+                    .onAppear { playerIsOpen = true }
                     .ignoresSafeArea()
                     // Top left: the transport bar, often shown right after a skip, covers the bottom.
                     .overlay(alignment: .topLeading) {
@@ -102,6 +105,20 @@ struct RootView: View {
                     .onExitCommand { playback.close() }
             }
         }
+        .alert(
+            "Couldn't Load This Video",
+            isPresented: Binding(get: { playback.failure != nil && !playerIsOpen }, set: {
+                if !$0 {
+                    playback.dismissFailure()
+                }
+            }),
+            presenting: playback.failure,
+        ) { failure in
+            Button("Try Again") { playback.retry(failure) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("YouTube didn't answer as expected. Check your internet connection or try again in a few minutes. The technical detail is in Settings, under Last Playback Error.")
+        }
         .task {
             // Debug/test hooks (simctl/devicectl launch arguments), once per launch:
             // `-play <id or URL>`, `-subscribe <channelID>` (comma-separated for several).
@@ -120,6 +137,11 @@ struct RootView: View {
                 playback.play(id)
             }
         }
+    }
+
+    private func playerClosed() {
+        playerIsOpen = false
+        restoreTabBar()
     }
 
     /// tvOS sometimes leaves the tab bar hidden, or focus unrestored, after the player's

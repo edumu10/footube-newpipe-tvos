@@ -42,6 +42,7 @@ private struct SettingsPage: View {
         case clearWatchLater
         case version
         case expiry
+        case lastFailure
         case credit(Credit)
     }
 
@@ -56,6 +57,7 @@ private struct SettingsPage: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
     @Environment(WatchLaterModel.self) private var watchLater
     @Environment(SyncModel.self) private var sync
+    @Environment(PlaybackController.self) private var playback
     @FocusState private var focus: Row?
     /// The description keeps the last row while focus is in the tab bar.
     @State private var described: Row = .category(.sponsor)
@@ -115,6 +117,12 @@ private struct SettingsPage: View {
                         LabeledContent("Expires") { Text(expiry, format: .relative(presentation: .named)) }
                     }
                     .focused($focus, equals: .expiry)
+                }
+                if let failure = playback.lastFailure {
+                    Button {} label: {
+                        LabeledContent("Last Playback Error") { Text(failure.date, format: .relative(presentation: .named)) }
+                    }
+                    .focused($focus, equals: .lastFailure)
                 }
                 ForEach(Credit.allCases, id: \.self) { credit in
                     Button {} label: { LabeledContent(credit.name, value: credit.license) }
@@ -188,6 +196,11 @@ private struct SettingsPage: View {
             )
         case .expiry:
             SettingsDescription(text: AppInstall.expiry.map { String(localized: "This install stops launching on \($0.formatted(date: .long, time: .shortened)). Run scripts/run-device.sh again to renew it; subscriptions, history and Watch Later stay.") } ?? "")
+        case .lastFailure:
+            SettingsDescription(
+                text: String(localized: "The last video that couldn't be loaded, for reporting the problem."),
+                detail: playback.lastFailure.map { "\($0.videoID) · \($0.date.formatted(date: .numeric, time: .shortened))\n\($0.detail)" },
+            )
         case let .credit(credit):
             SettingsDescription(text: credit.text)
         }

@@ -437,6 +437,16 @@
         }
       }
     },
+    "Couldn't Load This Video": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido cargar el vídeo"
+          }
+        }
+      }
+    },
     "Couldn't load this video: %@": {
       "localizations": {
         "es": {
@@ -833,6 +843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantener el servidor actual"
+          }
+        }
+      }
+    },
+    "Last Playback Error": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último error de reproducción"
           }
         }
       }
@@ -1547,6 +1567,16 @@
         }
       }
     },
+    "Skipped “%@”: it couldn't be loaded": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha saltado «%@» porque no se ha podido cargar"
+          }
+        }
+      }
+    },
     "Sponsor": {
       "localizations": {
         "es": {
@@ -1783,6 +1813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "El llavero ha devuelto el error %lld para el token de sincronización."
+          }
+        }
+      }
+    },
+    "The last video that couldn't be loaded, for reporting the problem.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El último vídeo que no se pudo cargar, por si quieres informar del problema."
           }
         }
       }
@@ -2047,6 +2087,16 @@
         }
       }
     },
+    "Try Again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        }
+      }
+    },
     "Turn Off Sync": {
       "localizations": {
         "es": {
@@ -2193,6 +2243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ya has visto todos los vídeos recientes de tus favoritos."
+          }
+        }
+      }
+    },
+    "YouTube didn't answer as expected. Check your internet connection or try again in a few minutes. The technical detail is in Settings, under Last Playback Error.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube no ha respondido como se esperaba. Comprueba la conexión a internet o vuelve a intentarlo dentro de unos minutos. El detalle técnico está en Ajustes, en «Último error de reproducción»."
           }
         }
       }

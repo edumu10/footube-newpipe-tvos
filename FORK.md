@@ -36,6 +36,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Con el campo vacío se ven las últimas 10 (`SearchHistory.swift`, solo en el dispositivo). Se guardan al enviar la búsqueda o abrir un resultado.
 - **Función añadida: velocidad por canal**
    - La velocidad elegida en el menú del reproductor se recuerda para cada canal en ese dispositivo (`ChannelSpeeds.swift`); los directos van siempre a 1x.
+- **Fallos al abrir un vídeo**
+   - Si un vídeo no carga, se intenta una segunda vez a los 2 segundos (`ResolveRetry.swift`). Si vuelve a fallar, en Apple TV sale un mensaje con *Reintentar*, y el detalle técnico queda en Ajustes → *Último error de reproducción*, solo en el dispositivo. Los que YouTube da por no disponibles no se reintentan.
+   - La cola salta el vídeo que falla y avisa al empezar el siguiente; con dos fallos seguidos se para (`QueueSkips.swift`). *Reintentar* la empieza otra vez.
 - **Arranque más rápido en *Suscripciones***
    - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.
    - Durante la actualización se muestran los canales según llegan, de 8 en 8 (`FeedService.partialBatch`); los pendientes conservan sus vídeos anteriores.

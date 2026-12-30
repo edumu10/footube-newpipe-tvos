@@ -26,6 +26,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 - **Queue** (Apple TV): long-press videos to add them to the queue or play them next; they play one after another without a countdown. The queue is at the top of Watch Later and in a menu in the player's transport bar, and stays on each device.
 - **Scrubbing thumbnails**: pictures above the timeline while scrubbing or fast-forwarding (videos; not live streams).
 - **Up next**: when a video ends, a related video (preferably from the same channel) plays after a 10-second countdown, unless the queue goes on.
+- **When a video doesn't load**, FooTube tries once more by itself. On Apple TV a message then offers Try Again, the queue goes on with its next video (two failures in a row stop it), and Settings shows the technical detail of the last error.
 - **Resume** where you left off, plus **History** and **Watch Later** tabs (long-press a video for the menu). Apple TV also has a **Favorite Videos** tab, for videos to keep: mark them in the same menu or with the heart in the player.
 - **Sync (optional)**: subscriptions, Watch Later, History with resume positions and SponsorBlock settings stay the same on every Apple TV of the household, through your own server on Cloudflare's free plan.
 - **Settings**: SponsorBlock behavior per category, hiding watched videos in Subscriptions, **NewPipe subscription import/export**, sync status, clearing History and Watch Later, version, when a sideloaded install expires, and credits.
