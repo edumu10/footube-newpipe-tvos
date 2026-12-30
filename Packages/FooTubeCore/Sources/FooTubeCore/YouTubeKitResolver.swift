@@ -55,6 +55,9 @@ public struct YouTubeKitResolver: StreamResolver {
             logger.error("\(videoID, privacy: .private(mask: .hash)): \(error.message, privacy: .public)")
             throw error
         }
+        // With a preroll ad, YouTube refuses the file until the ad could have been skipped, and a request
+        // before that can make the URL fail for good.
+        try? await streams.first { $0.url == best.url }?.waitUntilAvailable()
         let status = await firstBytesStatus(best.url)
         guard status == 200 || status == 206 else {
             let error = ResolveError.noPlayableStream(detail: "\(hlsOutcome); muxed itag \(best.itag) returned HTTP \(status)")
