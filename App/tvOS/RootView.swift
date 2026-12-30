@@ -58,6 +58,7 @@ struct RootView: View {
                 Image(systemName: "gear").accessibilityLabel(Text("Settings"))
             }
         }
+        .toolbar(.visible, for: .tabBar)
         .environment(playback)
         .environment(subscriptions)
         .environment(feed)
@@ -74,7 +75,7 @@ struct RootView: View {
             if !$0 {
                 playback.close()
             }
-        })) {
+        }), onDismiss: restoreTabBar) {
             if let session = playback.session {
                 PlayerView(session: session, playback: playback, favoriteVideos: favoriteVideos)
                     .id(session.id)
@@ -119,6 +120,31 @@ struct RootView: View {
                 playback.play(id)
             }
         }
+    }
+
+    /// tvOS sometimes leaves the tab bar hidden, or focus unrestored, after the player's
+    /// full-screen cover dismisses: moving up then never brings the menu (or Search) back.
+    /// Unhide the bar once dismissal settles, and only if nothing has focus, hand focus to it.
+    private func restoreTabBar() {
+        userIsInTabBar = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            let bars = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .flatMap { Self.tabBars(in: $0) }
+            for bar in bars {
+                bar.isHidden = false
+                bar.alpha = 1
+                if UIFocusSystem.focusSystem(for: bar)?.focusedItem == nil {
+                    bar.setNeedsFocusUpdate()
+                    bar.updateFocusIfNeeded()
+                }
+            }
+        }
+    }
+
+    private static func tabBars(in view: UIView) -> [UITabBar] {
+        ((view as? UITabBar).map { [$0] } ?? []) + view.subviews.flatMap { tabBars(in: $0) }
     }
 
     /// Returning from the tab bar into a tab = "choose it again": the tab goes back to its root
