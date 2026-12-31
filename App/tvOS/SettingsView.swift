@@ -35,6 +35,7 @@ private struct SettingsPage: View {
         case category(SponsorCategory)
         case restoreDefaults
         case hideWatched
+        case minimumDuration
         case backup
         case syncState
         case syncNow
@@ -66,6 +67,7 @@ private struct SettingsPage: View {
     @State private var tabBarRecovery: TabBarRecovery?
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
     @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
+    @AppStorage(DevicePreference.minimumDuration) private var minimumDuration = MinimumDuration.off
 
     var body: some View {
         SettingsLayout(title: String(localized: "Settings"), description: description(of: described)) {
@@ -88,6 +90,16 @@ private struct SettingsPage: View {
                     LabeledContent("Hide Watched Videos") { Text(hideWatched ? "On" : "Off") }
                 }
                 .focused($focus, equals: .hideWatched)
+                Button { minimumDuration = minimumDuration.next } label: {
+                    LabeledContent("Hide Videos Shorter Than") {
+                        if minimumDuration == .off {
+                            Text("Off")
+                        } else {
+                            Text("\(minimumDuration.rawValue) min")
+                        }
+                    }
+                }
+                .focused($focus, equals: .minimumDuration)
             }
             Section("Backup") {
                 NavigationLink(value: SettingsView.Destination.backup) {
@@ -179,6 +191,8 @@ private struct SettingsPage: View {
             SettingsDescription(text: String(localized: "By default, sponsor segments are skipped automatically and every other category shows a Skip button."))
         case .hideWatched:
             SettingsDescription(text: String(localized: "Videos you watched to the end don't appear in Subscriptions. This setting is for this Apple TV only."))
+        case .minimumDuration:
+            SettingsDescription(text: String(localized: "Leaves shorter videos out of All, Favorites and your groups. A channel you choose by itself still shows everything, and live streams and premieres always appear. This setting is for this Apple TV only."))
         case .backup:
             SettingsDescription(text: String(localized: "Save your channels, favorites, groups, Watch Later, queue, history and settings to your phone or computer, or restore them from there. Also imports NewPipe's subscriptions.json."))
         case .syncState:
