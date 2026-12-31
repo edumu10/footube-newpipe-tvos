@@ -3,7 +3,7 @@ import FooTubeCore
 import SwiftUI
 
 /// Full-screen system player. Siri Remote transport controls come from `AVPlayerViewController`;
-/// SponsorBlock skip buttons use its `contextualActions`; the queue, chapters and subtitles are menus in
+/// SponsorBlock skip buttons use its `contextualActions`; the queue, chapters, subtitles and the sleep timer are menus in
 /// the transport bar, next to the favorite button, so nothing stays over the video; chapters are also
 /// the item's navigation markers; "Up next" is the system content proposal at the end, unless the queue goes on.
 struct PlayerView: UIViewControllerRepresentable {
@@ -77,12 +77,12 @@ struct PlayerView: UIViewControllerRepresentable {
             } ?? []
         }
 
-        /// Keeps the transport bar's menus (queue, chapters, subtitles; each only if it has entries) and
+        /// Keeps the transport bar's menus (queue, chapters, subtitles, each only if it has entries; sleep timer) and
         /// favorite button up to date. Separate from the skip action, so a segment starting never rebuilds
         /// a menu that is open; for the same reason the chapter menu doesn't mark the current chapter.
         func trackMenus(in controller: AVPlayerViewController) {
             let items: [UIMenuElement?] = withObservationTracking {
-                [queueMenu(), chapterMenu(), subtitleMenu(), favoriteAction()]
+                [queueMenu(), chapterMenu(), subtitleMenu(), sleepMenu(), favoriteAction()]
             } onChange: { [weak self, weak controller] in
                 Task { @MainActor in
                     guard let controller else { return }
@@ -150,6 +150,26 @@ struct PlayerView: UIViewControllerRepresentable {
             )
         }
 
+        /// Stops playback for the night. The moon is filled while the timer is on; no countdown is shown.
+        private func sleepMenu() -> UIMenu {
+            let current = playback.sleepTimer
+            let choices: [(title: String, timer: SleepTimer?)] = [
+                (String(localized: "When This Video Ends"), .endOfVideo),
+                (String(localized: "In 30 Minutes"), .thirtyMinutes),
+                (String(localized: "In 60 Minutes"), .sixtyMinutes),
+                (String(localized: "No Timer"), nil),
+            ]
+            return UIMenu(
+                title: String(localized: "Sleep Timer"),
+                image: UIImage(systemName: current == nil ? "moon.zzz" : "moon.zzz.fill"),
+                children: choices.map { choice in
+                    UIAction(title: choice.title, state: choice.timer == current ? .on : .off) { [playback] _ in
+                        playback.setSleepTimer(choice.timer)
+                    }
+                },
+            )
+        }
+
         /// A heart, filled while the video is a favorite; nil when played by ID only (no title to list).
         private func favoriteAction() -> UIMenuElement? {
             guard let video = session.video else { return nil }
@@ -172,6 +192,8 @@ struct PlayerView: UIViewControllerRepresentable {
 
         func playerViewController(_ controller: AVPlayerViewController, shouldPresent _: AVContentProposal) -> Bool {
             // The queue goes on by itself, before or after AVKit asks here.
+            // AVKit may ask before or after the end is reported, so the sleep timer is checked both ways.
+            guard playback.sleepTimer != .endOfVideo, !session.endedForSleep else { return false }
             guard !session.isStopped, playback.nextInQueue == nil, let next = session.upNext else { return false }
             controller.contentProposalViewController = UpNextViewController(video: next)
             return true

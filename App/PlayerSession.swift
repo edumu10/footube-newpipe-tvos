@@ -58,6 +58,10 @@ final class PlayerSession: Identifiable {
         private(set) var upNext: VideoSummary?
         /// Called when the video has played to its end (the queue goes on).
         @ObservationIgnored var onEnded: (@MainActor () -> Void)?
+        /// The sleep timer stopped playback at this video's end: no Up next.
+        @ObservationIgnored var endedForSleep = false
+        /// The sleep timer paused before playback began (such as while seeking to the saved position).
+        @ObservationIgnored private var staysPaused = false
     #else
         /// Playhead in seconds, updated twice a second (the chapter list marks the current chapter).
         private(set) var position = 0.0
@@ -231,6 +235,20 @@ final class PlayerSession: Identifiable {
             player.replaceCurrentItem(with: nil)
         }
 
+        /// The playhead is at the video's end, where Up next may be counting down.
+        var isAtEnd: Bool {
+            guard let duration = player.currentItem?.duration.seconds, duration.isFinite else { return false }
+            return player.currentTime().seconds >= duration - 0.5
+        }
+
+        /// The sleep timer is due: pauses and saves the position. The user can go on with Play.
+        func pauseForSleep() {
+            staysPaused = !tracksProgress
+            player.pause()
+            recordProgress()
+            log("paused by the sleep timer")
+        }
+
         func seekToNextChapter() {
             if let chapter = chapters.next(after: player.currentTime().seconds) {
                 seek(to: chapter)
@@ -295,6 +313,9 @@ final class PlayerSession: Identifiable {
         tracksProgress = true
         let position = player.currentTime().seconds
         lastRecordedPosition = position.isFinite ? position : 0
+        #if os(tvOS)
+            guard !staysPaused else { return }
+        #endif
         player.play()
     }
 

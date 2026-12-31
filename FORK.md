@@ -41,6 +41,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Con el campo vacío se ven las últimas 10 (`SearchHistory.swift`, solo en el dispositivo). Se guardan al enviar la búsqueda o abrir un resultado.
 - **Función añadida: velocidad por canal**
    - La velocidad elegida en el menú del reproductor se recuerda para cada canal en ese dispositivo (`ChannelSpeeds.swift`); los directos van siempre a 1x.
+- **Función añadida: temporizador de apagado (solo Apple TV)**
+   - Menú con una luna en la barra de reproducción: *Al acabar este vídeo*, *En 30 minutos*, *En 60 minutos* o *Desactivado* (`SleepTimer.swift`). Al cumplirse pausa, guarda la posición y no sigue con la cola ni con la cuenta atrás de *A continuación*; si justo entonces se estaba pasando al siguiente vídeo, cierra el reproductor. No apaga la tele ni muestra nada sobre el vídeo.
+   - Los minutos siguen contando al cambiar de vídeo. Se desactiva al cumplirse y al salir de la app; *Al acabar este vídeo*, también al cerrar el reproductor.
 - **Fallos al abrir un vídeo**
    - Si un vídeo no carga, se intenta una segunda vez a los 2 segundos (`ResolveRetry.swift`). Si vuelve a fallar, en Apple TV sale un mensaje con *Reintentar*, y el detalle técnico queda en Ajustes → *Último error de reproducción*, solo en el dispositivo. Los que YouTube da por no disponibles no se reintentan.
    - La cola salta el vídeo que falla y avisa al empezar el siguiente; con dos fallos seguidos se para (`QueueSkips.swift`). *Reintentar* la empieza otra vez.

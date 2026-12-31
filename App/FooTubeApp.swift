@@ -54,6 +54,11 @@ struct FooTubeApp: App {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             sync.scenePhaseChanged(to: phase)
+            #if os(tvOS)
+                if phase == .background {
+                    playback.setSleepTimer(nil)
+                }
+            #endif
         }
     }
 }
