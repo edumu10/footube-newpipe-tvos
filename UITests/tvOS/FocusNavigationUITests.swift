@@ -45,6 +45,15 @@ final class FocusNavigationUITests: XCTestCase {
         return predicate.evaluate(with: focused(app))
     }
 
+    /// From a first-row card on a channel page to the Subscribe button: past the Full Videos Only
+    /// row to the row of buttons, whose leftmost one is Subscribe.
+    private func moveToSubscribe(_ app: XCUIApplication) -> Bool {
+        press(.up)
+        guard focused(app).label.hasPrefix("Full Videos Only") else { return false }
+        press(.up)
+        return move(.left, until: subscribeButton, in: app, limit: 3)
+    }
+
     private func attachScreenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -52,7 +61,7 @@ final class FocusNavigationUITests: XCTestCase {
         add(attachment)
     }
 
-    /// F2: from each first-row card, pressing up reaches the Subscribe button.
+    /// F2: from each first-row card, the Subscribe button is two rows up.
     func testSubscribeIsReachableFromFirstRowCards() {
         let app = launch(["-channel", blender])
         XCTAssertTrue(app.buttons.matching(subscribeButton).firstMatch.waitForExistence(timeout: 20))
@@ -65,8 +74,7 @@ final class FocusNavigationUITests: XCTestCase {
             if column == 2 {
                 attachScreenshot("focused card")
             }
-            press(.up)
-            XCTAssertTrue(subscribeButton.evaluate(with: focused(app)), "column \(column): focus went to \(focused(app).label)")
+            XCTAssertTrue(moveToSubscribe(app), "column \(column): focus went to \(focused(app).label)")
         }
     }
 
@@ -179,10 +187,13 @@ final class FocusNavigationUITests: XCTestCase {
     /// Subscribe button and videos are reachable.
     func testChannelOpenedFromSearchStaysOpen() {
         let app = launch(["-search", "brickstory"])
-        // The channel tile shows the subscriber count; the suggestion row above has "brickstory" too.
-        let channel = NSPredicate(format: "label CONTAINS[c] 'brickstory' AND label CONTAINS[c] 'subscribers'")
+        // A channel tile shows its subscriber count or handle. Which one is below the focused search
+        // suggestion depends on YouTube's order, so go to the row and then to its first channel.
+        let channel = NSPredicate(format: "(label CONTAINS[c] ' subscriber' OR label CONTAINS '@') AND NOT (label CONTAINS[c] ' views')")
         XCTAssertTrue(app.buttons.matching(channel).firstMatch.waitForExistence(timeout: 20), "no channel result")
         XCTAssertTrue(move(.down, until: channel, in: app), "channel result not focused: \(focused(app).label)")
+        press(.left, times: 4)
+        XCTAssertTrue(channel.evaluate(with: focused(app)), "left the channel row: \(focused(app).label)")
         press(.select)
         let subscribe = app.buttons.matching(subscribeButton).firstMatch
         XCTAssertTrue(subscribe.waitForExistence(timeout: 20), "channel page did not open")
@@ -190,7 +201,7 @@ final class FocusNavigationUITests: XCTestCase {
 
         XCTAssertTrue(move(.down, until: videoCard, in: app), "no video focused on the channel page: \(focused(app).label)")
         XCTAssertTrue(subscribe.exists, "channel page closed after moving to a video")
-        XCTAssertTrue(move(.up, until: subscribeButton, in: app), "Subscribe not reachable: \(focused(app).label)")
+        XCTAssertTrue(moveToSubscribe(app), "Subscribe not reachable: \(focused(app).label)")
         XCTAssertTrue(subscribe.exists, "channel page closed after moving to Subscribe")
     }
 
@@ -217,8 +228,7 @@ final class FocusNavigationUITests: XCTestCase {
         usleep(1_000_000)
         XCTAssertTrue(videoCard.evaluate(with: focused(app)), "menu did not close back to the card: \(focused(app).label)")
 
-        press(.up)
-        XCTAssertTrue(subscribeButton.evaluate(with: focused(app)), "Subscribe not focused: \(focused(app).label)")
+        XCTAssertTrue(moveToSubscribe(app), "Subscribe not focused: \(focused(app).label)")
         if focused(app).label == "Unsubscribe" { // start from "not subscribed"
             press(.select)
             XCTAssertTrue(app.buttons["Subscribe"].waitForExistence(timeout: 5))
@@ -301,13 +311,18 @@ final class FocusNavigationUITests: XCTestCase {
 
     /// The basic play path: search, play a result, Menu closes the player, the results are still there.
     func testSearchPlayAndBack() {
-        let app = launch(["-search", "blender open movie"])
+        // A music video: YouTube refuses many others to GitHub's machines (see youtube-diario.yml).
+        let app = launch(["-search", "rick astley never gonna give you up official video"])
         XCTAssertTrue(app.buttons.matching(videoCard).firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(move(.down, until: videoCard, in: app), "no result focused: \(focused(app).label)")
         let title = focused(app).label
         press(.select)
         let player = app.otherElements["player"]
-        XCTAssertTrue(player.waitForExistence(timeout: 30), "player did not open")
+        if !player.waitForExistence(timeout: 30) {
+            attachScreenshot("player did not open")
+            let shown = app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
+            XCTFail("player did not open for \(title); message: \(shown.isEmpty ? "none" : shown)")
+        }
         usleep(5_000_000) // playing for a few seconds
         attachScreenshot("playing")
         for _ in 0 ..< 3 where player.exists { // a first Menu may only hide the transport bar

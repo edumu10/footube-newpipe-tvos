@@ -5,6 +5,8 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 ## Estado del fork
 
 - Rama de trabajo: `fork-newpipe-tvos` (creada desde `main`).
+- **Solo se mantiene la app de Apple TV.** El código de iPhone y iPad está congelado: sigue en el repositorio, pero aquí no se compila, prueba ni actualiza, y puede dejar de compilar.
+- Cada PR que cambia la app pasa también las pruebas con mando simulado (`.github/workflows/mando.yml`). Usan YouTube de verdad y son orientativas: un fallo no impide fusionar, pero hay que mirar por qué.
 - **Función añadida: importar/exportar suscripciones en formato NewPipe (`subscriptions.json`)**
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionBackup.swift`: lectura/escritura del JSON, validación de IDs de canal `UC…`, deduplicación y límites (2 MB / 2000 canales nuevos; los ya guardados no cuentan).
   - `Packages/FooTubeCore/Sources/FooTubeCore/SubscriptionStore.swift`: `exportBackupJSON()` e `importBackupJSON(_:)` (fusión sin borrar canales existentes ni avatares).

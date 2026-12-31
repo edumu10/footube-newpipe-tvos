@@ -2,6 +2,8 @@
 
 > Fork of [framegrabber/FooTube](https://github.com/framegrabber/FooTube) (MIT), adding **NewPipe-compatible subscription import/export** (`subscriptions.json`). Guía en español: [FORK.md](FORK.md).
 
+> **iPhone and iPad are frozen in this fork.** Their code stays in the repository, but it is not built, tested or updated here, so it may stop compiling. Only the Apple TV app is maintained.
+
 A native, ad-free YouTube client for Apple TV, iPhone and iPad that you build and install yourself.
 
 FooTube resolves YouTube streams on the device itself and plays them in Apple's own video player. There is no web player, so there are no ads, and there's no Google account and no tracking. Subscriptions, history and Watch Later live on your devices; if you like, they sync between your Apple TVs, iPhones and iPads through a small server you run yourself ([Sync](#sync-optional)).
@@ -223,7 +225,7 @@ Background on why it's built this way: [docs/research.md](docs/research.md).
 | All checks (format, secrets, build with warnings as errors, tests, dependency scan) | `scripts/check.sh task` |
 | Core unit tests | `swift test --package-path Packages/FooTubeCore` |
 | Tests against real YouTube | `FOOTUBE_NETWORK_TESTS=1 swift test --package-path Packages/FooTubeCore` |
-| Remote-driven UI tests (Apple TV) | `xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination 'platform=tvOS Simulator,name=Apple TV'` |
+| Remote-driven UI tests (Apple TV; also run on each pull request, as a hint that doesn't block merging) | `xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination 'platform=tvOS Simulator,name=Apple TV'` |
 | Touch UI test (iPhone; iPad likewise) | `xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination 'platform=iOS Simulator,name=iPhone 17'` |
 
 `scripts/check.sh` additionally needs `swiftformat`, `gitleaks`, `osv-scanner` and Node.js. The project was built with AI coding agents: [SPEC.md](SPEC.md) describes what it does, [CONSTRAINTS.md](CONSTRAINTS.md) the rules every change has to pass, [AGENTS.md](AGENTS.md) the working guide, and `tasks/` the plan and test results.
