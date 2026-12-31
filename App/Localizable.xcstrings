@@ -807,6 +807,26 @@
         }
       }
     },
+    "In 30 Minutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En 30 minutos"
+          }
+        }
+      }
+    },
+    "In 60 Minutes": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En 60 minutos"
+          }
+        }
+      }
+    },
     "In music videos only: parts that are not the song itself.": {
       "localizations": {
         "es": {
@@ -1033,6 +1053,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay vídeos recientes de tus favoritos en las novedades."
+          }
+        }
+      }
+    },
+    "No Timer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
           }
         }
       }
@@ -1623,6 +1653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se ha saltado «%@» porque no se ha podido cargar"
+          }
+        }
+      }
+    },
+    "Sleep Timer": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporizador de apagado"
           }
         }
       }
@@ -2293,6 +2333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visto"
+          }
+        }
+      }
+    },
+    "When This Video Ends": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al acabar este vídeo"
           }
         }
       }

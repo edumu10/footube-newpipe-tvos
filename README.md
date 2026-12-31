@@ -24,6 +24,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 - **SponsorBlock**: sponsor segments are skipped automatically; other segment types (intro, self-promotion, …) get a "Skip" button. Each category can be set to skip automatically, show the button, or be ignored in Settings.
 - **Chapters** from the video description in the player's Chapters row, with thumbnails, and in a menu in the transport bar with Next and Previous Chapter.
 - **Queue** (Apple TV): long-press videos to add them to the queue or play them next; they play one after another without a countdown. The queue is at the top of Watch Later and in a menu in the player's transport bar, and stays on each device.
+- **Sleep timer** (Apple TV, this fork): the moon menu in the player's transport bar pauses playback when the video ends, or in 30 or 60 minutes, and keeps the position; the queue and Up next don't go on. It is off again after that and when you leave the app, and doesn't turn the TV off.
 - **Scrubbing thumbnails**: pictures above the timeline while scrubbing or fast-forwarding (videos; not live streams).
 - **Up next**: when a video ends, a related video (preferably from the same channel) plays after a 10-second countdown, unless the queue goes on.
 - **When a video doesn't load**, FooTube tries once more by itself. On Apple TV a message then offers Try Again, the queue goes on with its next video (two failures in a row stop it), and Settings shows the technical detail of the last error.

@@ -28,6 +28,9 @@ final class PlaybackController {
         private var skips = QueueSkips()
         /// Title of a queued video that was just left out, to say so once the next one plays.
         private var skippedTitle: String?
+        /// Stops playback for the night; nil when off.
+        private(set) var sleepTimer: SleepTimer?
+        @ObservationIgnored private var sleepTask: Task<Void, Never>?
     #endif
 
     var session: PlayerSession? {
@@ -36,6 +39,11 @@ final class PlaybackController {
                 // Records the final position before the immediate history push (stopping is
                 // idempotent; the player view stops it again when it goes away).
                 oldValue.stop()
+                #if os(tvOS)
+                    if sleepTimer?.outlastsPlayer == false {
+                        setSleepTimer(nil)
+                    }
+                #endif
                 onPlayerClosed?()
             }
         }
@@ -123,6 +131,38 @@ final class PlaybackController {
             }
             session = nil
         }
+
+        /// Turns the sleep timer on, from now, or off with nil.
+        func setSleepTimer(_ timer: SleepTimer?) {
+            sleepTask?.cancel()
+            sleepTask = nil
+            sleepTimer = timer
+            guard let duration = timer?.duration else { return }
+            sleepTask = Task { [weak self] in
+                try? await Task.sleep(for: duration)
+                guard !Task.isCancelled else { return }
+                self?.sleepTimeIsUp()
+            }
+        }
+
+        private func sleepTimeIsUp() {
+            setSleepTimer(nil)
+            switch SleepTimer.actionWhenDue(isVideoOver: session.map { $0.isStopped || $0.isAtEnd }) {
+            case .pause: session?.pauseForSleep()
+            case .close: close()
+            case .nothing: break
+            }
+        }
+
+        /// The queue goes on, unless the sleep timer waited for this end.
+        private func videoEnded(_ ended: PlayerSession) {
+            guard sleepTimer == .endOfVideo else {
+                playNextInQueue()
+                return
+            }
+            ended.endedForSleep = true
+            setSleepTimer(nil)
+        }
     #endif
 
     /// `continuesQueue`: started by the queue, which goes on with its next video if this one can't be
@@ -154,7 +194,10 @@ final class PlaybackController {
                     requestedAt: requestedAt,
                 )
                 #if os(tvOS)
-                    session.onEnded = { [weak self] in self?.playNextInQueue() }
+                    session.onEnded = { [weak self, weak session] in
+                        guard let session else { return }
+                        self?.videoEnded(session)
+                    }
                     skips.videoLoaded()
                     if let skippedTitle {
                         session.show(notice: String(localized: "Skipped “\(skippedTitle)”: it couldn't be loaded"), for: .seconds(5))
