@@ -17,6 +17,7 @@ struct SubscriptionsView: View {
     @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites = true
     /// Sidebar selection. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
+    @State private var feedPosition = ScrollPosition(edge: .top)
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,7 +38,6 @@ struct SubscriptionsView: View {
                         ChannelSidebar(filter: $filter, onOpen: { path.append($0) })
                             .frame(width: 460)
                         feedColumn
-                            .id(current) // a new filter starts at the top
                     }
                 }
             }
@@ -119,6 +119,10 @@ struct SubscriptionsView: View {
             .padding(.horizontal, 60)
         }
         .scrollClipDisabled() // focused cards lift past the scroll view's edges
+        // A new filter starts at the top. The scroll view stays the same one: tvOS moves the tab bar away
+        // and back with it, and a new one in its place could leave the bar away.
+        .scrollPosition($feedPosition)
+        .onChange(of: current) { feedPosition.scrollTo(edge: .top) }
         .focusSection() // without cards, moving right from any sidebar row still reaches the header
     }
 
