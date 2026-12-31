@@ -1,4 +1,5 @@
 import FooTubeCore
+import Foundation
 import Observation
 
 /// Resolves a video and owns the current `PlayerSession`; every screen plays through this.
@@ -11,6 +12,23 @@ final class PlaybackController {
         case resolving(title: String?)
         case failed(String)
     }
+
+    #if os(tvOS)
+        /// A video that didn't load at the second attempt either; the user can try again.
+        struct Failure {
+            fileprivate let id: VideoID
+            fileprivate let summary: VideoSummary?
+            fileprivate let continuesQueue: Bool
+        }
+
+        private(set) var failure: Failure?
+        /// The last failure, shown in Settings.
+        private(set) var lastFailure = LastPlaybackFailure().load()
+        /// Queued videos the queue goes on without since it was started.
+        private var skips = QueueSkips()
+        /// Title of a queued video that was just left out, to say so once the next one plays.
+        private var skippedTitle: String?
+    #endif
 
     var session: PlayerSession? {
         didSet {
@@ -33,9 +51,6 @@ final class PlaybackController {
     private let history: WatchHistoryModel
     private let settings: SettingsModel
     let queue: QueueModel
-    /// Queued videos YouTube refused to play since the queue was started. They stay in the queue, but
-    /// it goes on without them.
-    private var unavailable: Set<VideoID> = []
     private var task: Task<Void, Never>?
     private var clearTask: Task<Void, Never>?
 
@@ -61,13 +76,27 @@ final class PlaybackController {
     #if os(tvOS)
         /// The queued video that plays when the current one ends.
         var nextInQueue: VideoSummary? {
-            queue.videos.first { !unavailable.contains($0.id) }
+            queue.videos.first { !skips.contains($0.id) }
         }
 
         /// Plays the queue from its first video.
         func playQueue() {
-            unavailable = []
+            skips = QueueSkips()
+            skippedTitle = nil
             playNextInQueue()
+        }
+
+        /// Tries a failed video again; if the queue stopped at it, the queue starts again.
+        func retry(_ failure: Failure) {
+            if failure.continuesQueue, !queue.videos.isEmpty {
+                playQueue()
+            } else {
+                start(failure.id, summary: failure.summary)
+            }
+        }
+
+        func dismissFailure() {
+            failure = nil
         }
 
         /// A video leaves the queue once it plays. Does nothing at the end of the queue.
@@ -89,16 +118,22 @@ final class PlaybackController {
         }
     #endif
 
-    /// `continuesQueue`: started by the queue, which goes on with its next video if YouTube says this
-    /// one can't be played. Other failures (such as no network) stop it.
+    /// `continuesQueue`: started by the queue, which goes on with its next video if this one can't be
+    /// played, until two in a row fail to load (such as without network).
     private func start(_ id: VideoID, summary: VideoSummary?, continuesQueue: Bool = false) {
         let requestedAt = ContinuousClock.now
         task?.cancel()
         clearTask?.cancel()
         status = .resolving(title: summary?.title)
+        #if os(tvOS)
+            failure = nil
+            if !continuesQueue {
+                skippedTitle = nil
+            }
+        #endif
         task = Task {
             do throws(ResolveError) {
-                let stream = try await resolver.resolve(id)
+                let stream = try await resolver.resolveRetryingOnce(id)
                 guard !Task.isCancelled else { return }
                 status = .idle
                 queue.remove(id)
@@ -113,17 +148,32 @@ final class PlaybackController {
                 )
                 #if os(tvOS)
                     session.onEnded = { [weak self] in self?.playNextInQueue() }
+                    skips.videoLoaded()
+                    if let skippedTitle {
+                        session.show(notice: String(localized: "Skipped “\(skippedTitle)”: it couldn't be loaded"), for: .seconds(5))
+                    }
+                    skippedTitle = nil
                 #endif
                 self.session = session
             } catch {
                 guard !Task.isCancelled else { return }
                 #if os(tvOS)
-                    if continuesQueue, case .unavailable = error {
-                        unavailable.insert(id)
-                        if nextInQueue != nil {
-                            playNextInQueue()
-                            return
-                        }
+                    if error.isWorthRetrying {
+                        let last = PlaybackFailure(videoID: id, date: .now, error: error)
+                        LastPlaybackFailure().save(last)
+                        lastFailure = last
+                    }
+                    if continuesQueue, skips.videoFailed(id, with: error), nextInQueue != nil {
+                        skippedTitle = summary?.title
+                        playNextInQueue()
+                        return
+                    }
+                    if error.isWorthRetrying {
+                        status = .idle
+                        // Up next or the queue failed: close the finished player, the alert comes after it.
+                        session = nil
+                        failure = Failure(id: id, summary: summary, continuesQueue: continuesQueue)
+                        return
                     }
                 #endif
                 // Up next failed: close the finished player so the message is visible.
