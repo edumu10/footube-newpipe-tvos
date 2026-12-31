@@ -120,10 +120,14 @@ struct PlaylistView: View {
             Text(verbatim: model.playlist.title)
                 .font(.title2)
                 .accessibilityAddTraits(.isHeader)
-            if let count = model.playlist.videoCount {
-                Text(verbatim: count)
-                    .foregroundStyle(.secondary)
+            Group {
+                if let count = model.shownCount {
+                    Text("\(count) videos")
+                } else if let count = model.playlist.videoCount {
+                    Text(verbatim: count) // YouTube's, while there is more to load
+                }
             }
+            .foregroundStyle(.secondary)
             HStack(spacing: 32) {
                 Button("Play All", systemImage: "play.fill") { play() }
                 if preparing != nil {

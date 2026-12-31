@@ -72,6 +72,12 @@ final class PlaylistModel {
         hasFirstPage && videos.isEmpty && next == nil && !isLoading
     }
 
+    /// How many videos the page shows; nil until the last page is loaded. YouTube's own count includes
+    /// unavailable and repeated videos, which aren't shown.
+    var shownCount: Int? {
+        hasFirstPage && next == nil ? videos.count : nil
+    }
+
     func load() async {
         guard !hasFirstPage else { return } // `.task` re-runs when navigating back; keep paged results
         await loadPage()

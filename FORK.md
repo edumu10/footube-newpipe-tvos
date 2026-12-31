@@ -58,6 +58,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 - **Función añadida: listas de cada canal**
    - La página del canal tiene el botón *Listas* (solo si el canal tiene alguna): listas, series y pódcast, en el orden del canal (`ChannelPlaylists.swift`). Al abrir una se ven sus vídeos en orden, sin los que son solo para miembros.
    - En Apple TV, *Reproducir todo* pone la lista al principio de la cola, hasta 200 vídeos; lo que ya estaba en cola va detrás. Manteniendo pulsado un vídeo, *Reproducir la lista desde aquí* empieza por ese. Pulsar un vídeo reproduce solo ese. Se dejan fuera los directos y estrenos.
+   - En Apple TV, el número de vídeos de una lista abierta es el de los que se ven; mientras queden por cargar se muestra el de YouTube, que cuenta también los no disponibles y los repetidos.
    - En iPhone/iPad se ven las listas y sus vídeos, pero no hay cola ni *Reproducir todo*.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 
