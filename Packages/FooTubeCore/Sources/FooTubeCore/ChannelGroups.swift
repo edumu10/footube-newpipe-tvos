@@ -32,7 +32,7 @@ public struct ChannelGroups {
     public func create(_ name: String, with channelID: String) throws {
         guard let name = Self.cleaned(name) else { return }
         var groups = groups()
-        if let index = groups.firstIndex(where: { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }) {
+        if let index = Self.index(of: name, in: groups) {
             groups[index].channels.insert(channelID)
         } else {
             groups.append(ChannelGroup(name: name, channels: [channelID]))
@@ -58,6 +58,25 @@ public struct ChannelGroups {
     /// Deletes the group only; its channels stay subscribed.
     public func delete(_ groupID: String) throws {
         try save(groups().filter { $0.id != groupID })
+    }
+
+    /// For `AppBackup`: adds the missing groups; one with the same ID or name (in any case) gets the
+    /// backup's channels too.
+    func restore(_ backup: [ChannelGroup]) throws {
+        var groups = groups()
+        for group in backup {
+            guard let name = Self.cleaned(group.name) else { continue }
+            if let index = groups.firstIndex(where: { $0.id == group.id }) ?? Self.index(of: name, in: groups) {
+                groups[index].channels.formUnion(group.channels)
+            } else {
+                groups.append(ChannelGroup(id: group.id, name: name, channels: group.channels))
+            }
+        }
+        try save(groups)
+    }
+
+    private static func index(of name: String, in groups: [ChannelGroup]) -> Int? {
+        groups.firstIndex { $0.name.compare(name, options: .caseInsensitive) == .orderedSame }
     }
 
     private func update(_ groupID: String, _ change: (inout ChannelGroup) -> Void) throws {

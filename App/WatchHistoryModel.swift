@@ -33,6 +33,13 @@ final class WatchHistoryModel {
         (entries, recentVideos) = Self.read(store)
     }
 
+    /// Reads the stores again and schedules a sync after a restored backup changed them.
+    func reloadAndNotifyChange() {
+        reload()
+        removedFromContinue = continueStore.removed()
+        onLocalChange?()
+    }
+
     private static func read(_ store: WatchHistory) -> ([VideoID: WatchEntry], [VideoSummary]) {
         let list = store.entries()
         return (Dictionary(list.map { ($0.videoID, $0) }) { newest, _ in newest }, [].appendingUnique(list.compactMap(\.video)))

@@ -5,12 +5,12 @@ import UIKit
 
 /// Settings tab laid out like the Apple TV's own Settings: a centred page title, the app's artwork
 /// on the left with a short description of the focused row under it, grouped rows on the right.
-/// SponsorBlock categories and the subscription transfer page open as pushed pages; the tab owner
+/// SponsorBlock categories and the backup page open as pushed pages; the tab owner
 /// holds `path` so returning from the tab bar goes back to the first page.
 struct SettingsView: View {
     enum Destination: Hashable {
         case category(SponsorCategory)
-        case transfer
+        case backup
     }
 
     @Binding var path: [Destination]
@@ -22,8 +22,8 @@ struct SettingsView: View {
                     switch destination {
                     case let .category(category):
                         SkipBehaviorPage(category: category)
-                    case .transfer:
-                        BackupTransferPage()
+                    case .backup:
+                        BackupPage()
                     }
                 }
         }
@@ -35,7 +35,7 @@ private struct SettingsPage: View {
         case category(SponsorCategory)
         case restoreDefaults
         case hideWatched
-        case transfer
+        case backup
         case syncState
         case syncNow
         case clearHistory
@@ -80,10 +80,12 @@ private struct SettingsPage: View {
                     LabeledContent("Hide Watched Videos") { Text(hideWatched ? "On" : "Off") }
                 }
                 .focused($focus, equals: .hideWatched)
-                NavigationLink(value: SettingsView.Destination.transfer) {
-                    Text("Import / Export Subscriptions")
+            }
+            Section("Backup") {
+                NavigationLink(value: SettingsView.Destination.backup) {
+                    Text("Save or Restore a Backup")
                 }
-                .focused($focus, equals: .transfer)
+                .focused($focus, equals: .backup)
             }
             Section("Sync") {
                 Button {} label: { LabeledContent("Status") { SyncStateText(state: sync.state) } }
@@ -156,8 +158,8 @@ private struct SettingsPage: View {
             SettingsDescription(text: String(localized: "By default, sponsor segments are skipped automatically and every other category shows a Skip button."))
         case .hideWatched:
             SettingsDescription(text: String(localized: "Videos you watched to the end don't appear in Subscriptions. This setting is for this Apple TV only."))
-        case .transfer:
-            SettingsDescription(text: String(localized: "Copy your NewPipe subscriptions.json to this Apple TV, or export the channels saved here in the same format. No Google account and no cloud service involved."))
+        case .backup:
+            SettingsDescription(text: String(localized: "Save your channels, favorites, groups, Watch Later, queue, history and settings to your phone or computer, or restore them from there. Also imports NewPipe's subscriptions.json."))
         case .syncState:
             if let host = sync.serverHost {
                 SettingsDescription(
@@ -194,19 +196,25 @@ private struct SettingsPage: View {
     }
 }
 
-/// Transfers `subscriptions.json` in NewPipe's format over a temporary local HTTP server. tvOS has
-/// no document picker, so the QR code or URL is opened from a phone or Mac on the same Wi-Fi.
-private struct BackupTransferPage: View {
+/// Saves and restores backups (`AppBackup`, or NewPipe's `subscriptions.json`) over a temporary local
+/// HTTP server. tvOS has no document picker, so the QR code or URL is opened from a phone or computer on
+/// the same Wi-Fi.
+private struct BackupPage: View {
     @Environment(SubscriptionsModel.self) private var subscriptions
+    @Environment(FavoriteVideosModel.self) private var favoriteVideos
+    @Environment(WatchLaterModel.self) private var watchLater
+    @Environment(QueueModel.self) private var queue
+    @Environment(WatchHistoryModel.self) private var watchHistory
+    @Environment(SettingsModel.self) private var settings
     @State private var server: SubscriptionBackupServer?
     @State private var message: String?
     @State private var errorMessage: String?
 
     var body: some View {
         SettingsLayout(
-            title: String(localized: "Transfer Subscriptions"),
+            title: String(localized: "Backup"),
             description: SettingsDescription(
-                text: String(localized: "Scan the code with your phone, or open the address on a Mac connected to the same Wi-Fi."),
+                text: String(localized: "Scan the code with your phone, or open the address on a computer connected to the same Wi-Fi."),
                 detail: message,
             ),
         ) {
@@ -227,11 +235,9 @@ private struct BackupTransferPage: View {
                 if let message {
                     Text(message)
                 }
-            } header: {
-                Text("NewPipe Backup")
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("The page that opens downloads your current subscriptions as subscriptions.json or imports a subscriptions.json file from that device.")
+                    Text("On the page that opens you can download a backup or restore one. Restoring deletes nothing: it adds what is missing here and replaces only the settings.")
                     Text("The server stops when you leave this page or after 10 minutes. Only devices on your Wi-Fi can reach it.")
                 }
             }
@@ -239,8 +245,8 @@ private struct BackupTransferPage: View {
         .task {
             let server = subscriptions.backupServer
             server.onImport = { result in
-                subscriptions.reloadAndNotifyChange()
-                message = String(localized: "Imported \(result.channels.count) subscriptions (\(result.skipped) skipped).")
+                reloadModels()
+                message = Self.message(for: result)
             }
             do {
                 try server.start()
@@ -264,6 +270,25 @@ private struct BackupTransferPage: View {
             server?.stop()
             server = nil
         }
+    }
+
+    /// Shows what the server wrote to the stores.
+    private func reloadModels() {
+        subscriptions.reloadAndNotifyChange()
+        favoriteVideos.reload()
+        watchLater.reloadAndNotifyChange()
+        queue.reload()
+        watchHistory.reloadAndNotifyChange()
+        settings.reloadAndNotifyChange()
+    }
+
+    private static func message(for result: AppBackup.Result) -> String {
+        guard let videos = result.videos else {
+            return String(localized: "Imported \(result.channels.count) subscriptions (\(result.skipped) skipped).")
+        }
+        let restored = String(localized: "Backup restored. Channels: \(result.channels.count). Videos added: \(videos).")
+        guard result.leftOut > 0 else { return restored }
+        return restored + " " + String(localized: "Videos left out because their list is full: \(result.leftOut).")
     }
 }
 

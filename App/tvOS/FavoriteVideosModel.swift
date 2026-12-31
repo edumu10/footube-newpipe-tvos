@@ -16,6 +16,11 @@ final class FavoriteVideosModel {
         videos = store.videos()
     }
 
+    /// Reads the store again after a restored backup changed it.
+    func reload() {
+        videos = store.videos()
+    }
+
     func contains(_ id: VideoID) -> Bool {
         videos.contains { $0.id == id }
     }

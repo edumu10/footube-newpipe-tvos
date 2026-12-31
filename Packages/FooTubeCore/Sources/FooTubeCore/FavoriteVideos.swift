@@ -50,6 +50,13 @@ public struct FavoriteVideos {
         try save(videos().filter { $0.id != id })
     }
 
+    /// For `AppBackup`: the backup's videos go after the ones already here.
+    func restore(_ backup: [VideoSummary]) throws -> AppBackup.Added {
+        let (videos, added) = AppBackup.adding(backup, to: videos(), limit: Self.capacity)
+        try save(videos)
+        return added
+    }
+
     private func save(_ videos: [VideoSummary]) throws {
         try defaults.set(JSONEncoder().encode(videos), forKey: key)
     }

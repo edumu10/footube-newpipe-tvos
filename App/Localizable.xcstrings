@@ -167,6 +167,26 @@
         }
       }
     },
+    "Backup": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de seguridad"
+          }
+        }
+      }
+    },
+    "Backup restored. Channels: %lld. Videos added: %lld.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia restaurada. Canales: %lld. Vídeos añadidos: %lld."
+          }
+        }
+      }
+    },
     "By default, sponsor segments are skipped automatically and every other category shows a Skip button.": {
       "localizations": {
         "es": {
@@ -393,16 +413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir viendo"
-          }
-        }
-      }
-    },
-    "Copy your NewPipe subscriptions.json to this Apple TV, or export the channels saved here in the same format. No Google account and no cloud service involved.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copia tu subscriptions.json de NewPipe a este Apple TV o exporta los canales guardados aquí en el mismo formato. Sin cuenta de Google ni servicios en la nube."
           }
         }
       }
@@ -757,16 +767,6 @@
         }
       }
     },
-    "Import / Export Subscriptions": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar o exportar suscripciones"
-          }
-        }
-      }
-    },
     "Import Subscriptions…": {
       "localizations": {
         "es": {
@@ -947,16 +947,6 @@
         }
       }
     },
-    "NewPipe Backup": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copia de NewPipe"
-          }
-        }
-      }
-    },
     "Next Chapter": {
       "localizations": {
         "es": {
@@ -1083,6 +1073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sí"
+          }
+        }
+      }
+    },
+    "On the page that opens you can download a backup or restore one. Restoring deletes nothing: it adds what is missing here and replaces only the settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la página que se abre puedes descargar una copia o restaurarla. Restaurar no borra nada: añade lo que falta aquí y solo sustituye los ajustes."
           }
         }
       }
@@ -1397,12 +1397,32 @@
         }
       }
     },
-    "Scan the code with your phone, or open the address on a Mac connected to the same Wi-Fi.": {
+    "Save or Restore a Backup": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escanea el código con el móvil o abre la dirección en un Mac conectado a la misma red Wi-Fi."
+            "value": "Guardar o restaurar una copia"
+          }
+        }
+      }
+    },
+    "Save your channels, favorites, groups, Watch Later, queue, history and settings to your phone or computer, or restore them from there. Also imports NewPipe's subscriptions.json.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda en el móvil o el ordenador tus canales, favoritos, grupos, Ver más tarde, cola, historial y ajustes, o restáuralos desde allí. También importa el subscriptions.json de NewPipe."
+          }
+        }
+      }
+    },
+    "Scan the code with your phone, or open the address on a computer connected to the same Wi-Fi.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código con el móvil o abre la dirección en un ordenador conectado a la misma Wi-Fi."
           }
         }
       }
@@ -1787,16 +1807,6 @@
         }
       }
     },
-    "The page that opens downloads your current subscriptions as subscriptions.json or imports a subscriptions.json file from that device.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En la página que se abre puedes descargar tus suscripciones actuales como subscriptions.json o importar un archivo subscriptions.json desde ese dispositivo."
-          }
-        }
-      }
-    },
     "The server answered with an error. Check the address.": {
       "localizations": {
         "es": {
@@ -1903,6 +1913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este Apple TV no tiene una dirección en tu red local. Conéctalo por Wi-Fi o Ethernet y vuelve a abrir esta página."
+          }
+        }
+      }
+    },
+    "This backup is from a newer FooTube. Update FooTube on this device first.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia es de una versión más nueva de FooTube. Actualiza antes FooTube en este dispositivo."
           }
         }
       }
@@ -2027,16 +2047,6 @@
         }
       }
     },
-    "Transfer Subscriptions": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transferir suscripciones"
-          }
-        }
-      }
-    },
     "Transfer timed out. Go back and open this page again.": {
       "localizations": {
         "es": {
@@ -2123,6 +2133,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versión"
+          }
+        }
+      }
+    },
+    "Videos left out because their list is full: %lld.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vídeos que no caben porque su lista está llena: %lld."
           }
         }
       }

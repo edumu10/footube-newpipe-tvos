@@ -1,0 +1,41 @@
+import Foundation
+
+/// Display preferences of this device only (`UserDefaults` keys for `@AppStorage`; not synced).
+public enum DevicePreference {
+    /// Subscriptions leave out videos with the Watched mark. Default on.
+    public static let hideWatchedInSubscriptions = "hideWatchedInSubscriptions"
+    /// The Favorites filter leaves out videos with the Watched mark, whatever the setting above says.
+    /// Default on; changed by a button in the filter's header.
+    public static let hideWatchedInFavorites = "hideWatchedInFavorites"
+    /// The last filter chosen in Subscriptions (`FeedFilter`). Default all.
+    public static let subscriptionsFilter = "subscriptionsFilter"
+    /// Channel pages leave out Shorts and live streams. Default on.
+    public static let fullVideosOnlyInChannel = "fullVideosOnlyInChannel"
+    /// Language tag of the last subtitle track chosen in the player; absent means Off.
+    public static let subtitleLanguage = "subtitleLanguage"
+
+    /// The preferences a backup keeps; nil is the default. The last filter isn't one: it's just where
+    /// the user was.
+    struct Values: Codable {
+        let hideWatchedInSubscriptions: Bool?
+        let hideWatchedInFavorites: Bool?
+        let fullVideosOnlyInChannel: Bool?
+        let subtitleLanguage: String?
+    }
+
+    static func values(in defaults: UserDefaults) -> Values {
+        Values(
+            hideWatchedInSubscriptions: defaults.object(forKey: hideWatchedInSubscriptions) as? Bool,
+            hideWatchedInFavorites: defaults.object(forKey: hideWatchedInFavorites) as? Bool,
+            fullVideosOnlyInChannel: defaults.object(forKey: fullVideosOnlyInChannel) as? Bool,
+            subtitleLanguage: defaults.string(forKey: subtitleLanguage),
+        )
+    }
+
+    static func set(_ values: Values, in defaults: UserDefaults) {
+        defaults.set(values.hideWatchedInSubscriptions, forKey: hideWatchedInSubscriptions)
+        defaults.set(values.hideWatchedInFavorites, forKey: hideWatchedInFavorites)
+        defaults.set(values.fullVideosOnlyInChannel, forKey: fullVideosOnlyInChannel)
+        defaults.set(values.subtitleLanguage, forKey: subtitleLanguage)
+    }
+}
