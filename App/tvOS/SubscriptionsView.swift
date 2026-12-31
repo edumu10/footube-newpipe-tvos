@@ -7,7 +7,7 @@ import SwiftUI
 struct SubscriptionsView: View {
     let catalog: any Catalog
     @Binding var path: NavigationPath
-    /// Switches to the Search tab (empty state action).
+    /// Switches to the Search tab (sidebar and empty state).
     let onSearch: () -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
@@ -34,7 +34,7 @@ struct SubscriptionsView: View {
                     }
                 } else {
                     HStack(alignment: .top, spacing: 0) {
-                        ChannelSidebar(filter: $filter, onOpen: { path.append($0) })
+                        ChannelSidebar(filter: $filter, onOpen: { path.append($0) }, onSearch: onSearch)
                             .frame(width: 460)
                         feedColumn
                             .id(current) // a new filter starts at the top
@@ -152,7 +152,7 @@ struct SubscriptionsView: View {
     }
 }
 
-/// "All", "Favorites" (once there is one), the channel groups and one row per subscribed channel, favorites first.
+/// "Search" (also without going up to the tab bar), "All", "Favorites" (once there is one), the channel groups and one row per subscribed channel, favorites first.
 /// Selecting the selected channel again opens its page (its row shows a chevron), so the page is
 /// reachable without going up to the header; a long press on a channel offers that and the favorite
 /// mark. Selecting (not just focusing) a row filters the feed, so moving left from the feed into the
@@ -160,6 +160,7 @@ struct SubscriptionsView: View {
 private struct ChannelSidebar: View {
     @Binding var filter: FeedFilter
     let onOpen: (ChannelRef) -> Void
+    let onSearch: () -> Void
 
     @Environment(SubscriptionsModel.self) private var subscriptions
     @Environment(FeedModel.self) private var feed
@@ -176,6 +177,12 @@ private struct ChannelSidebar: View {
         let firstOther = favorites.isEmpty ? nil : subscriptions.subscriptions.first { !favorites.contains($0.id) }?.id
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
+                SidebarRow(title: String(localized: "Search"), isSelected: false, action: onSearch) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title3)
+                        .frame(width: 64, height: 64)
+                        .background(.gray.opacity(0.2), in: .circle)
+                }
                 SidebarRow(title: String(localized: "All"), isSelected: current == .all) {
                     filter = .all
                 } icon: {

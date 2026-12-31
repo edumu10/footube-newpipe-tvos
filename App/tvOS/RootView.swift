@@ -22,6 +22,7 @@ struct RootView: View {
     @State private var settingsPath: [SettingsView.Destination] = []
     /// The user moved focus to the tab bar (not tvOS parking it there, see `focusMoved`).
     @State private var userIsInTabBar = false
+    @State private var tabBar = TabBarRestorer()
     /// Tabs whose content had focus before; the first visit (launch, tab switch) is not a "return".
     @State private var visitedTabs: Set<TabID> = []
 
@@ -67,6 +68,9 @@ struct RootView: View {
         .environment(favoriteVideos)
         .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
             focusMoved(note)
+            if isAtSubscriptions, !playerIsOpen {
+                tabBar.restoreIfNeeded(evenOffScreen: true)
+            }
         }
         .overlay(alignment: .bottom) {
             StatusBanner(status: playback.status)
@@ -139,6 +143,11 @@ struct RootView: View {
         }
     }
 
+    /// The subscriptions themselves, not a page opened from them. The tab bar stays there while the lists scroll.
+    private var isAtSubscriptions: Bool {
+        selectedTab == .subscriptions && paths[.subscriptions]?.isEmpty ?? true
+    }
+
     private func playerClosed() {
         playerIsOpen = false
         restoreTabBar()
@@ -146,27 +155,14 @@ struct RootView: View {
 
     /// tvOS sometimes leaves the tab bar hidden, or focus unrestored, after the player's
     /// full-screen cover dismisses: moving up then never brings the menu (or Search) back.
-    /// Unhide the bar once dismissal settles, and only if nothing has focus, hand focus to it.
+    /// Once dismissal settles, the bar is brought back and, only if nothing has focus, gets it.
+    /// On the subscriptions screen, later focus moves check the bar again.
     private func restoreTabBar() {
         userIsInTabBar = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            let bars = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .flatMap { Self.tabBars(in: $0) }
-            for bar in bars {
-                bar.isHidden = false
-                bar.alpha = 1
-                if UIFocusSystem.focusSystem(for: bar)?.focusedItem == nil {
-                    bar.setNeedsFocusUpdate()
-                    bar.updateFocusIfNeeded()
-                }
-            }
+            tabBar.restoreIfNeeded(evenOffScreen: isAtSubscriptions)
+            tabBar.focusIfNothingIs()
         }
-    }
-
-    private static func tabBars(in view: UIView) -> [UITabBar] {
-        ((view as? UITabBar).map { [$0] } ?? []) + view.subviews.flatMap { tabBars(in: $0) }
     }
 
     /// Returning from the tab bar into a tab = "choose it again": the tab goes back to its root
