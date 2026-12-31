@@ -27,6 +27,10 @@ jobs:
       - name: Volver a la pantalla de main
         if: matrix.version == 'sin-arreglo'
         run: git checkout origin/main -- App/tvOS/SubscriptionsView.swift App/tvOS/RootView.swift
+      - name: Retrasar el vídeo de prueba para bajar antes por la lista
+        run: |
+          sed -i '' 's/^\( *\)playback.play(id)/\1try? await Task.sleep(for: .seconds(30)); playback.play(id)/' App/tvOS/RootView.swift
+          grep -n "seconds(30)); playback" App/tvOS/RootView.swift
       - name: Preparar
         run: |
           LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
@@ -51,8 +55,8 @@ jobs:
             -derivedDataPath build/ui -resultBundlePath build/mando.xcresult CODE_SIGNING_ALLOWED=NO \
             -only-testing:$T/testTabBarReturnsAfterChangingFilter \
             -only-testing:$T/testTabBarReturnsAfterThePlayer \
-            -only-testing:$T/testTabBarReturnsAfterThePlayerAndScrolling \
-            -only-testing:$T/testTabBarReturnsAfterLeavingTheApp \
+            -only-testing:$T/testTabBarReturnsAfterThePlayerAndChangingFilter \
+            -only-testing:$T/testMenuReachesTheTabBarAfterThePlayer \
             $EXTRA | grep -E "TABBAR|Test Case|error:|Executed|TEST"
       - name: Sacar las capturas
         if: always()

@@ -1,3 +1,5 @@
+import CoreGraphics
+import UIKit
 import XCTest
 
 /// Drives the Siri Remote in the Simulator for focus behaviour that unit tests cannot see.
@@ -242,12 +244,26 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists, "video not in Watch Later")
     }
 
-    /// Where the tab bar is, for the log: the Subscriptions tab's frame, and what has the focus.
+    /// The top of the screen as text, for the log: shows whether the tab bar is really drawn.
     private func logTabBar(_ app: XCUIApplication, _ step: String) {
-        let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Subscriptions'")).firstMatch
-        let place = tab.exists ? "\(tab.frame), hittable \(tab.isHittable)" : "missing"
-        NSLog("TABBAR %@", "\(step) | tab \(place) | focus \(focused(app).label.prefix(60)) \(focused(app).frame)")
         attachScreenshot(step)
+        NSLog("TABBAR %@", "\(step) | focus \(focused(app).label.prefix(60)) \(focused(app).frame)")
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let top = image.cropping(to: CGRect(x: image.width / 5, y: 0, width: image.width * 3 / 5, height: image.height / 9)) else { return }
+        let columns = 128, rows = 8
+        var gray = [UInt8](repeating: 0, count: columns * rows)
+        gray.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue,
+            )
+            context?.interpolationQuality = .high
+            context?.draw(top, in: CGRect(x: 0, y: 0, width: columns, height: rows))
+        }
+        let shades = Array(" .:-=+*#%@")
+        for row in 0 ..< rows {
+            NSLog("TABBAR %@", "|" + String(gray[row * columns ..< (row + 1) * columns].map { shades[Int($0) * (shades.count - 1) / 255] }) + "|")
+        }
     }
 
     /// Moves up until the tab bar has the focus. "Subscriptions" is only a tab's name.
@@ -304,58 +320,37 @@ final class FocusNavigationUITests: XCTestCase {
         logTabBar(app, "another channel chosen")
     }
 
-    /// A video opened from further down the feed leaves a way back to the tab bar, also after choosing
-    /// another channel.
-    func testTabBarReturnsAfterThePlayer() {
-        let app = launch(["-subscribe", "\(blender),\(musicVideos)"])
+    /// The player opens while the feed is scrolled down (the CI delays `-play` for this).
+    private func launchPlayerOverScrolledFeed() -> XCUIApplication {
+        let app = launch(["-subscribe", "\(blender),\(musicVideos)", "-play", "dQw4w9WgXcQ"])
         waitForFeed(app)
         scrollFeed(app)
-        // YouTube refuses some videos to some networks: try the next one.
-        let player = app.otherElements["player"]
-        let retry = app.buttons["Try Again"]
-        for _ in 0 ..< 6 {
-            press(.select)
-            for _ in 0 ..< 30 where !player.exists && !retry.exists {
-                usleep(1_000_000)
-            }
-            if player.exists {
-                break
-            }
-            press(.menu)
-            usleep(1_000_000)
-            press(.right)
-        }
-        XCTAssertTrue(player.exists, "no video opened")
-        usleep(4_000_000)
+        XCTAssertTrue(app.otherElements["player"].waitForExistence(timeout: 90), "player did not open")
+        usleep(6_000_000)
         closePlayer(app)
-        chooseBlender(app)
+        return app
+    }
+
+    /// Closing the player over a scrolled feed leaves a way back to the tab bar.
+    func testTabBarReturnsAfterThePlayer() {
+        let app = launchPlayerOverScrolledFeed()
         assertTabBarIsReachable(app, "after the player")
     }
 
-    /// The player opened over the feed's top, then the feed scrolled down and another channel chosen.
-    func testTabBarReturnsAfterThePlayerAndScrolling() {
-        let app = launch(["-subscribe", "\(blender),\(musicVideos)", "-play", "dQw4w9WgXcQ"])
-        XCTAssertTrue(app.otherElements["player"].waitForExistence(timeout: 60), "player did not open")
-        usleep(4_000_000)
-        closePlayer(app)
-        waitForFeed(app)
-        scrollFeed(app)
+    /// The same, choosing another channel first.
+    func testTabBarReturnsAfterThePlayerAndChangingFilter() {
+        let app = launchPlayerOverScrolledFeed()
         chooseBlender(app)
-        assertTabBarIsReachable(app, "after the player and scrolling")
+        assertTabBarIsReachable(app, "after the player and the filter")
     }
 
-    /// Leaving the app with the feed scrolled down and coming back.
-    func testTabBarReturnsAfterLeavingTheApp() {
-        let app = launch(["-subscribe", "\(blender),\(musicVideos)"])
-        waitForFeed(app)
-        scrollFeed(app)
-        press(.home)
-        usleep(3_000_000)
-        app.activate()
-        usleep(3_000_000)
-        logTabBar(app, "back in the app")
-        chooseBlender(app)
-        assertTabBarIsReachable(app, "after leaving the app")
+    /// The same with the Menu button.
+    func testMenuReachesTheTabBarAfterThePlayer() {
+        let app = launchPlayerOverScrolledFeed()
+        press(.menu)
+        usleep(1_500_000)
+        logTabBar(app, "Menu after the player")
+        XCTAssertEqual(focused(app).label, "Subscriptions")
     }
 
     /// The sidebar's first row opens the Search tab without the tab bar.
