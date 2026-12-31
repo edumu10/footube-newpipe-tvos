@@ -241,6 +241,74 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists, "video not in Watch Later")
     }
 
+    /// Moves up from the sidebar until the tab bar has the focus. "Subscriptions" is only a tab's name.
+    private func assertTabBarIsReachable(_ app: XCUIApplication, _ step: String) {
+        let reached = move(.up, until: NSPredicate(format: "label == 'Subscriptions'"), in: app, limit: 12)
+        usleep(1_000_000)
+        attachScreenshot("tab bar \(step)")
+        XCTAssertTrue(reached, "\(step): tab bar not reached, focus on \(focused(app).label)")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(focused(app).frame), "\(step): the tab bar has the focus off screen, at \(focused(app).frame)")
+    }
+
+    /// Opens Subscriptions with two channels and goes down a few rows in the feed, so the tab bar goes away.
+    private func launchScrolledFeed() -> XCUIApplication {
+        let app = launch(["-subscribe", "\(blender),UCe1Aj6VEO299Yq4WkXdoD3Q"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Alexandre Chappel'")).firstMatch.waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons.matching(videoCard).firstMatch.waitForExistence(timeout: 40))
+        press(.down, times: 2)
+        XCTAssertTrue(move(.right, until: videoCard, in: app), "no card focused: \(focused(app).label)")
+        press(.down, times: 3)
+        XCTAssertTrue(videoCard.evaluate(with: focused(app)), "not in the feed: \(focused(app).label)")
+        attachScreenshot("feed scrolled down")
+        return app
+    }
+
+    /// Choosing another channel with the feed scrolled down brings the tab bar back.
+    func testTabBarReturnsAfterChangingFilter() {
+        let app = launchScrolledFeed()
+        let channel = NSPredicate(format: "label CONTAINS 'Blender' AND NOT (label CONTAINS[c] ' views')")
+        press(.left, times: 4)
+        if !move(.down, until: channel, in: app, limit: 6) {
+            XCTAssertTrue(move(.up, until: channel, in: app, limit: 8), "channel not reached: \(focused(app).label)")
+        }
+        press(.select)
+        usleep(1_500_000)
+        attachScreenshot("another channel chosen")
+        assertTabBarIsReachable(app, "after changing the filter")
+    }
+
+    /// Closing the player with the feed scrolled down leaves a way back to the tab bar.
+    func testTabBarReturnsAfterThePlayer() {
+        let app = launchScrolledFeed()
+        press(.select)
+        let player = app.otherElements["player"]
+        let opened = player.waitForExistence(timeout: 40)
+        attachScreenshot("player")
+        XCTAssertTrue(opened, "player did not open")
+        usleep(4_000_000)
+        for _ in 0 ..< 3 where player.exists {
+            press(.menu)
+            usleep(1_500_000)
+        }
+        XCTAssertFalse(player.exists, "player did not close")
+        attachScreenshot("player closed")
+        assertTabBarIsReachable(app, "after the player")
+    }
+
+    /// The sidebar's first row opens the Search tab without the tab bar.
+    func testSearchFromTheSidebar() {
+        let app = launch(["-subscribe", blender])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blender'")).firstMatch.waitForExistence(timeout: 40))
+        let all = NSPredicate(format: "label BEGINSWITH 'All'")
+        XCTAssertTrue(move(.down, until: all, in: app), "All not reached: \(focused(app).label)")
+        press(.up)
+        XCTAssertEqual(focused(app).label, "Search")
+        press(.select)
+        usleep(2_000_000)
+        attachScreenshot("search opened from the sidebar")
+        XCTAssertFalse(app.buttons.matching(all).firstMatch.isHittable, "still in Subscriptions")
+    }
+
     /// The basic play path: search, play a result, Menu closes the player, the results are still there.
     func testSearchPlayAndBack() {
         let app = launch(["-search", "blender open movie"])
