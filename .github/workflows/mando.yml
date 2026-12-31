@@ -1,0 +1,61 @@
+name: Mando simulado (temporal)
+
+# Diagnóstico de la barra de pestañas; se quita antes de fusionar.
+on:
+  pull_request:
+    paths: ["UITests/**", ".github/workflows/mando.yml", "App/tvOS/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mando:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [con-arreglo, sin-arreglo]
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Volver a la pantalla de main
+        if: matrix.version == 'sin-arreglo'
+        run: git checkout origin/main -- App/tvOS/SubscriptionsView.swift App/tvOS/RootView.swift
+      - name: Preparar
+        run: |
+          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          find_tv() {
+            xcrun simctl list devices available --json |
+              jq -r '[.devices | to_entries[] | select(.key | contains("tvOS")) | .value[].udid] | last // empty'
+          }
+          UDID=$(find_tv)
+          if [ -z "$UDID" ]; then xcodebuild -downloadPlatform tvOS; UDID=$(find_tv); fi
+          test -n "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Probar con el mando
+        run: |
+          set -o pipefail
+          T=FooTubeUITests/FocusNavigationUITests
+          xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination "id=$UDID" \
+            -derivedDataPath build/ui -resultBundlePath build/mando.xcresult CODE_SIGNING_ALLOWED=NO \
+            -only-testing:$T/testTabBarReturnsAfterChangingFilter \
+            -only-testing:$T/testTabBarReturnsAfterThePlayer \
+            -only-testing:$T/testSearchFromTheSidebar | grep -vE "^(\s+cd|\s+/App|\s+builtin)" | tail -400
+      - name: Sacar las capturas
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/mando.xcresult --output-path build/capturas || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mando-${{ matrix.version }}
+          path: build/capturas
+          if-no-files-found: warn
