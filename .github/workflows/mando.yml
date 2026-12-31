@@ -1,0 +1,84 @@
+name: Mando simulado
+
+# Recorre la app con un mando simulado en cada PR que la cambie (UITests/tvOS). Es orientativo: usa
+# YouTube de verdad, que puede fallar en las máquinas de GitHub, así que un fallo aquí no impide
+# fusionar, pero hay que mirar por qué. Nunca publica nada.
+on:
+  pull_request:
+    paths:
+      - App/**
+      - Packages/**
+      - UITests/**
+      - Config/**
+      - project.yml
+      - .github/workflows/mando.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mando:
+    # Runner estándar: gratis en repositorios públicos. No usar los "-large" ni "-xlarge".
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Preparar el proyecto y el simulador de Apple TV
+        run: |
+          # El paquete pide Swift tools 6.2 (Xcode 26); elige el Xcode más nuevo del runner.
+          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          find_tv() {
+            xcrun simctl list devices available --json |
+              jq -r '[.devices | to_entries[] | select(.key | contains("tvOS")) | .value[].udid] | last // empty'
+          }
+          UDID=$(find_tv)
+          if [ -z "$UDID" ]; then
+            xcodebuild -downloadPlatform tvOS
+            UDID=$(find_tv)
+          fi
+          test -n "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Compilar las pruebas
+        run: |
+          xcodebuild build-for-testing -project FooTube.xcodeproj -scheme FooTube \
+            -destination "id=$UDID" -derivedDataPath build/ui CODE_SIGNING_ALLOWED=NO
+
+      - name: Probar con el mando
+        timeout-minutes: 40
+        run: |
+          # Un segundo intento por prueba, por si YouTube no contesta a la primera.
+          xcodebuild test-without-building -project FooTube.xcodeproj -scheme FooTube \
+            -destination "id=$UDID" -derivedDataPath build/ui -resultBundlePath build/mando.xcresult \
+            -parallel-testing-enabled NO -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Resumen y capturas
+        if: always()
+        run: |
+          if [ ! -d build/mando.xcresult ]; then
+            echo "Las pruebas no han llegado a terminar." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          xcrun xcresulttool get test-results summary --path build/mando.xcresult > build/resumen.json || true
+          jq -r '"\(.passedTests // 0) pruebas bien, \(.failedTests // 0) mal.\n",
+                 (.testFailures[]? | "- **\(.testName)**: \(.failureText)")' \
+            build/resumen.json >> "$GITHUB_STEP_SUMMARY" || true
+          xcrun xcresulttool export attachments --path build/mando.xcresult --output-path build/capturas || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mando
+          path: build/capturas
+          if-no-files-found: ignore
+          retention-days: 14
