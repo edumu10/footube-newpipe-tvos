@@ -2376,6 +2376,96 @@
           }
         }
       }
+    },
+    "Tab Bar Brought Back": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de pestañas recuperada"
+          }
+        }
+      }
+    },
+    "The bar at the top had disappeared and FooTube brought it back. A photo of this helps to find out why.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La barra de arriba había desaparecido y FooTube la ha recuperado. Una foto de esto ayuda a averiguar por qué."
+          }
+        }
+      }
+    },
+    "Times: %lld": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veces: %lld"
+          }
+        }
+      }
+    },
+    "%lld s after closing a video": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s después de cerrar un vídeo"
+          }
+        }
+      }
+    },
+    "%lld s after opening the app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s después de abrir la app"
+          }
+        }
+      }
+    },
+    "hidden by tvOS": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oculta por tvOS"
+          }
+        }
+      }
+    },
+    "view hidden": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vista oculta"
+          }
+        }
+      }
+    },
+    "opacity %lld/100": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opacidad %lld/100"
+          }
+        }
+      }
+    },
+    "off screen (%lld)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fuera de la pantalla (%lld)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -29,7 +29,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - El filtro *Favoritos* oculta los vídeos vistos según el ajuste general; su botón (*Mostrar vistos* / *Ocultar vistos*) lo cambia solo ahí, hasta que se vuelve a tocar el ajuste.
    - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
-   - En Apple TV, la primera fila de la barra lateral es *Buscar*, para llegar sin pasar por la barra de pestañas. Si tvOS deja escondida esa barra en *Suscripciones*, vuelve al mover el foco (`TabBarRestorer.swift`; causa desconocida, no aparece en el simulador).
+   - En Apple TV, la primera fila de la barra lateral es *Buscar*, para llegar sin pasar por la barra de pestañas. Si tvOS deja escondida esa barra en *Suscripciones*, vuelve al mover el foco (`TabBarRestorer.swift`; causa desconocida, no aparece en el simulador). *Ajustes → Barra de pestañas recuperada* aparece si ha ocurrido y dice cuándo, qué le pasaba y qué hubo antes (`LastTabBarRecovery.swift`, solo en el dispositivo).
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
    - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). La copia de seguridad completa guarda las marcas y el orden.
 - **Función añadida: vídeos favoritos (solo Apple TV)**

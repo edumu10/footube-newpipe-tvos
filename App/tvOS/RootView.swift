@@ -72,6 +72,9 @@ struct RootView: View {
                 tabBar.restoreIfNeeded(evenOffScreen: true)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            tabBar.becameActive = .now
+        }
         .overlay(alignment: .bottom) {
             StatusBanner(status: playback.status)
         }
@@ -150,6 +153,7 @@ struct RootView: View {
 
     private func playerClosed() {
         playerIsOpen = false
+        tabBar.playerClosed = .now
         restoreTabBar()
     }
 

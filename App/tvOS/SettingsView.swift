@@ -43,6 +43,7 @@ private struct SettingsPage: View {
         case version
         case expiry
         case lastFailure
+        case tabBarRecovery
         case credit(Credit)
     }
 
@@ -62,6 +63,7 @@ private struct SettingsPage: View {
     /// The description keeps the last row while focus is in the tab bar.
     @State private var described: Row = .category(.sponsor)
     @State private var confirmation: Confirmation?
+    @State private var tabBarRecovery: TabBarRecovery?
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
     @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
 
@@ -130,12 +132,19 @@ private struct SettingsPage: View {
                     }
                     .focused($focus, equals: .lastFailure)
                 }
+                if let tabBarRecovery {
+                    Button {} label: {
+                        LabeledContent("Tab Bar Brought Back") { Text(tabBarRecovery.date, format: .relative(presentation: .named)) }
+                    }
+                    .focused($focus, equals: .tabBarRecovery)
+                }
                 ForEach(Credit.allCases, id: \.self) { credit in
                     Button {} label: { LabeledContent(credit.name, value: credit.license) }
                         .focused($focus, equals: .credit(credit))
                 }
             }
         }
+        .onAppear { tabBarRecovery = LastTabBarRecovery().load() }
         .onChange(of: focus) { _, row in
             if let row {
                 described = row
@@ -207,8 +216,41 @@ private struct SettingsPage: View {
                 text: String(localized: "The last video that couldn't be loaded, for reporting the problem."),
                 detail: playback.lastFailure.map { "\($0.videoID) · \($0.date.formatted(date: .numeric, time: .shortened))\n\($0.detail)" },
             )
+        case .tabBarRecovery:
+            SettingsDescription(
+                text: String(localized: "The bar at the top had disappeared and FooTube brought it back. A photo of this helps to find out why."),
+                detail: tabBarRecovery?.explanation,
+            )
         case let .credit(credit):
             SettingsDescription(text: credit.text)
+        }
+    }
+}
+
+private extension TabBarRecovery {
+    /// When, what was wrong and what came before, a line each.
+    var explanation: String {
+        var lines = [
+            "\(date.formatted(date: .numeric, time: .shortened)) · \(String(localized: "Times: \(count)"))",
+            problems.map(\.localizedName).joined(separator: ", "),
+        ]
+        if let sincePlayer {
+            lines.append(String(localized: "\(sincePlayer) s after closing a video"))
+        }
+        if let sinceActive {
+            lines.append(String(localized: "\(sinceActive) s after opening the app"))
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+private extension TabBarRecovery.Problem {
+    var localizedName: String {
+        switch self {
+        case .hidden: String(localized: "hidden by tvOS")
+        case .viewHidden: String(localized: "view hidden")
+        case let .transparent(percent): String(localized: "opacity \(percent)/100")
+        case let .offScreen(y): String(localized: "off screen (\(y))")
         }
     }
 }
