@@ -16,7 +16,9 @@ struct ChannelPlaylistsTests {
         #expect(page.items.map(\.id) == ["PLBsP89CPrMeNIuvr9j3_EQaMwaNJ6rhuQ", "PLBsP89CPrMeMV1oP42Zn2DrWpnFoSaufA", "PLa1F2ddGya__t5L-fgRpzUZmbjFLTDI1o"])
         #expect(page.items.map(\.title) == ["Retro Tech S2", "Retro Tech", "Blender Conference 2022 Podcasts"])
         #expect(page.items.map(\.videoCount) == ["5 episodios", "6 vídeos", "8 episodios"])
-        #expect(page.items.allSatisfy { $0.thumbnail?.host() == "i.ytimg.com" })
+        // A playlist with its own cover has it on another image host, i9.ytimg.com.
+        #expect(page.items.map { $0.thumbnail?.host() } == ["i.ytimg.com", "i9.ytimg.com", "i.ytimg.com"])
+        #expect(page.items.allSatisfy { $0.thumbnail.map(ArtworkURL.isAllowed) == true })
         #expect(page.next == .next(token: "next"))
     }
 
