@@ -1,0 +1,343 @@
+{
+ "header": {
+  "pageHeaderRenderer": {
+   "pageTitle": "Retro Tech S2"
+  }
+ },
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "selected": true,
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "itemSectionRenderer": {
+           "contents": [
+            {
+             "lockupViewModel": {
+              "contentId": "ifI_fwg55k8",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+               "thumbnailViewModel": {
+                "image": {
+                 "sources": [
+                  {
+                   "url": "https://i.ytimg.com/vi/ifI_fwg55k8/hqdefault.jpg?sqp=-oaymwEiCKgBEF5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLAjy4oAqW0V33Jw5PXhp1la0VS-rA",
+                   "width": 168,
+                   "height": 94
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/ifI_fwg55k8/hqdefault.jpg?sqp=-oaymwEiCMQBEG5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLCriEXgxWklsXTPTXhZIPRJulqPNQ",
+                   "width": 196,
+                   "height": 110
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/ifI_fwg55k8/hqdefault.jpg?sqp=-oaymwEjCPYBEIoBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDJVjX5MqqxGQURFEsqDW6jQHITLw",
+                   "width": 246,
+                   "height": 138
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/ifI_fwg55k8/hqdefault.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLBMnf-3w34LhzAii2Ff3LaLyO9MwQ",
+                   "width": 336,
+                   "height": 188
+                  }
+                 ]
+                },
+                "overlays": [
+                 {
+                  "thumbnailBottomOverlayViewModel": {
+                   "badges": [
+                    {
+                     "thumbnailBadgeViewModel": {
+                      "text": "19:23"
+                     }
+                    }
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "metadata": {
+               "lockupMetadataViewModel": {
+                "title": {
+                 "content": "Retro Tech: Autos voladores"
+                },
+                "metadata": {
+                 "contentMetadataViewModel": {
+                  "metadataRows": [
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "Marques Brownlee",
+                       "commandRuns": [
+                        {
+                         "onTap": {
+                          "innertubeCommand": {
+                           "commandMetadata": {
+                            "webCommandMetadata": {
+                             "webPageType": "WEB_PAGE_TYPE_CHANNEL"
+                            }
+                           },
+                           "browseEndpoint": {
+                            "browseId": "UCBJycsmduvYEL83R_U4JriQ"
+                           }
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "2,6 M de visualizaciones"
+                      }
+                     },
+                     {
+                      "text": {
+                       "content": "hace 5 años"
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            },
+            {
+             "lockupViewModel": {
+              "contentId": "b2tfSJ7ED6s",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+               "thumbnailViewModel": {
+                "image": {
+                 "sources": [
+                  {
+                   "url": "https://i.ytimg.com/vi/b2tfSJ7ED6s/hqdefault.jpg?sqp=-oaymwEiCKgBEF5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLBA6tZA5zNRG7x9S1tibo522PWTKg",
+                   "width": 168,
+                   "height": 94
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/b2tfSJ7ED6s/hqdefault.jpg?sqp=-oaymwEiCMQBEG5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLCMuIq_QIg2XcjIheakUTbnCAuLxg",
+                   "width": 196,
+                   "height": 110
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/b2tfSJ7ED6s/hqdefault.jpg?sqp=-oaymwEjCPYBEIoBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDA2LVsLXnKuppIP7mpDs4aCGcuHQ",
+                   "width": 246,
+                   "height": 138
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/b2tfSJ7ED6s/hqdefault.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDnLDsU3fPLJIfg3LddzeMZADqw6g",
+                   "width": 336,
+                   "height": 188
+                  }
+                 ]
+                },
+                "overlays": [
+                 {
+                  "thumbnailBottomOverlayViewModel": {
+                   "badges": [
+                    {
+                     "thumbnailBadgeViewModel": {
+                      "text": "14:00"
+                     }
+                    }
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "metadata": {
+               "lockupMetadataViewModel": {
+                "title": {
+                 "content": "Mi próximo proyecto tiene muchos engranajes"
+                },
+                "metadata": {
+                 "contentMetadataViewModel": {
+                  "metadataRows": [
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "Alexandre Chappel",
+                       "commandRuns": [
+                        {
+                         "onTap": {
+                          "innertubeCommand": {
+                           "commandMetadata": {
+                            "webCommandMetadata": {
+                             "webPageType": "WEB_PAGE_TYPE_CHANNEL"
+                            }
+                           },
+                           "browseEndpoint": {
+                            "browseId": "UCe1Aj6VEO299Yq4WkXdoD3Q"
+                           }
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "hace 1 mes"
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "badges": [
+                     {
+                      "badgeViewModel": {
+                       "badgeText": "Solo para miembros",
+                       "badgeStyle": "BADGE_MEMBERS_ONLY"
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            },
+            {
+             "lockupViewModel": {
+              "contentId": "tEmLMCPK8OE",
+              "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+              "contentImage": {
+               "thumbnailViewModel": {
+                "image": {
+                 "sources": [
+                  {
+                   "url": "https://i.ytimg.com/vi/tEmLMCPK8OE/hqdefault.jpg?sqp=-oaymwEiCKgBEF5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLBxALTeEJNZ_fwXuSNIvYihMX2EpA",
+                   "width": 168,
+                   "height": 94
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/tEmLMCPK8OE/hqdefault.jpg?sqp=-oaymwEiCMQBEG5IWvKriqkDFQgBFQAAAAAYASUAAMhCPQCAokN4AQ==&rs=AOn4CLCYQwjESZZJTGMOOFTiGQUPeO2MDA",
+                   "width": 196,
+                   "height": 110
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/tEmLMCPK8OE/hqdefault.jpg?sqp=-oaymwEjCPYBEIoBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLD6iBCqMErXwv49bdK7DbyNfJkbdg",
+                   "width": 246,
+                   "height": 138
+                  },
+                  {
+                   "url": "https://i.ytimg.com/vi/tEmLMCPK8OE/hqdefault.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLCzCFaWiZBj1u8IEibuNf0lu-scqg",
+                   "width": 336,
+                   "height": 188
+                  }
+                 ]
+                },
+                "overlays": [
+                 {
+                  "thumbnailBottomOverlayViewModel": {
+                   "badges": [
+                    {
+                     "thumbnailBadgeViewModel": {
+                      "text": "20:12"
+                     }
+                    }
+                   ]
+                  }
+                 }
+                ]
+               }
+              },
+              "metadata": {
+               "lockupMetadataViewModel": {
+                "title": {
+                 "content": "Retro Tech: Teletransportación"
+                },
+                "metadata": {
+                 "contentMetadataViewModel": {
+                  "metadataRows": [
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "Marques Brownlee",
+                       "commandRuns": [
+                        {
+                         "onTap": {
+                          "innertubeCommand": {
+                           "commandMetadata": {
+                            "webCommandMetadata": {
+                             "webPageType": "WEB_PAGE_TYPE_CHANNEL"
+                            }
+                           },
+                           "browseEndpoint": {
+                            "browseId": "UCBJycsmduvYEL83R_U4JriQ"
+                           }
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "metadataParts": [
+                     {
+                      "text": {
+                       "content": "1,6 M de visualizaciones"
+                      }
+                     },
+                     {
+                      "text": {
+                       "content": "hace 5 años"
+                      }
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            },
+            {
+             "continuationItemViewModel": {
+              "continuationCommand": {
+               "innertubeCommand": {
+                "continuationCommand": {
+                 "token": "next"
+                }
+               }
+              }
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

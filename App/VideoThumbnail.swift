@@ -40,17 +40,43 @@ struct VideoThumbnail: View {
     }
 }
 
+/// 16:9 thumbnail of a playlist with its number of videos. Not clipped, like `VideoThumbnail`.
+struct PlaylistThumbnail: View {
+    let playlist: PlaylistSummary
+
+    var body: some View {
+        RemoteImage(url: playlist.thumbnail, size: VideoThumbnail.displaySize)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay(alignment: .bottomTrailing) {
+                if let count = playlist.videoCount {
+                    Label {
+                        Text(verbatim: count)
+                    } icon: {
+                        Image(systemName: "list.bullet")
+                    }
+                    .font(.caption2)
+                    .badgeStyle()
+                }
+            }
+    }
+}
+
 /// The long-press menu of a video: "Open <channel>" (when `onOpenChannel` is set), on tvOS the
 /// playback queue, Add to / Remove from Watch Later, on tvOS Add to / Remove from Favorite Videos and,
-/// in that row, Remove from Continue Watching (`onRemove`).
+/// in that row, Remove from Continue Watching (`onRemove`). In a playlist on tvOS, "Play List from Here"
+/// comes first (`onPlayFromHere`).
 struct VideoMenu: View {
     let video: VideoSummary
     let onOpenChannel: ((ChannelRef) -> Void)?
     var onRemove: (() -> Void)?
+    var onPlayFromHere: (() -> Void)?
 
     @Environment(WatchLaterModel.self) private var watchLater
 
     var body: some View {
+        if let onPlayFromHere {
+            Button("Play List from Here", systemImage: "play.fill", action: onPlayFromHere)
+        }
         if let channel = video.channel, let onOpenChannel {
             Button("Open \(channel.name ?? String(localized: "Channel"))", systemImage: "person.crop.rectangle") {
                 onOpenChannel(channel)

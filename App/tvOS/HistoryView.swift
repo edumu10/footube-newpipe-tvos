@@ -5,7 +5,7 @@ import SwiftUI
 /// Channels open in this tab's navigation stack, whose `path` the tab owner holds.
 struct HistoryView: View {
     let catalog: any Catalog
-    @Binding var path: [ChannelRef]
+    @Binding var path: NavigationPath
 
     @Environment(WatchHistoryModel.self) private var watchHistory
 
@@ -26,9 +26,7 @@ struct HistoryView: View {
                     .scrollClipDisabled() // focused lockups lift past the scroll view's edges
                 }
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 }

@@ -9,7 +9,7 @@ struct HistoryView: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
     @Environment(WatchLaterModel.self) private var watchLater
     @Environment(PlaybackController.self) private var playback
-    @State private var path: [ChannelRef] = []
+    @State private var path = NavigationPath()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -48,9 +48,7 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle("History")
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 }

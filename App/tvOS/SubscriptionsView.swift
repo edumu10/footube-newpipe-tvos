@@ -6,7 +6,7 @@ import SwiftUI
 /// unless Settings turns that off. The tab owner holds `path`.
 struct SubscriptionsView: View {
     let catalog: any Catalog
-    @Binding var path: [ChannelRef]
+    @Binding var path: NavigationPath
     /// Switches to the Search tab (sidebar and empty state).
     let onSearch: () -> Void
 
@@ -52,9 +52,7 @@ struct SubscriptionsView: View {
                     filter = .all
                 }
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 

@@ -35,6 +35,12 @@ final class QueueModel {
         videos = store.videos()
     }
 
+    /// Puts the videos first, in this order.
+    func playNext(_ first: [VideoSummary]) {
+        store.playNext(first)
+        videos = store.videos()
+    }
+
     func remove(_ id: VideoID) {
         guard contains(id) else { return }
         store.remove(id)

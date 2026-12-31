@@ -37,6 +37,14 @@ struct PlaybackQueueTests {
         #expect(ids(queue) == ["b", "c", "a"])
     }
 
+    @Test func `a playlist goes first in its order, before the queued videos`() throws {
+        let queue = PlaybackQueue(defaults: freshDefaults())
+        try queue.append(video("aaaaaaaaaaa"))
+        try queue.append(video("bbbbbbbbbbb"))
+        try queue.playNext([video("ccccccccccc"), video("bbbbbbbbbbb"), video("ddddddddddd"), video("ccccccccccc")])
+        #expect(ids(queue) == ["c", "b", "d", "a"])
+    }
+
     @Test func `removing one and clearing`() throws {
         let queue = PlaybackQueue(defaults: freshDefaults())
         try queue.append(video("aaaaaaaaaaa"))

@@ -29,6 +29,7 @@ private actor FakeChannels: Catalog {
         return ChannelPage(
             channel: ChannelRef(id: id, name: id), avatar: avatars[id], handle: nil, subscriberCount: nil, videoCount: nil, description: nil,
             videos: ResultsPage(items: uploads[id] ?? [], next: nil),
+            playlists: nil,
         )
     }
 
@@ -45,6 +46,18 @@ private actor FakeChannels: Catalog {
     }
 
     func details(_: VideoID) async throws(CatalogError) -> VideoDetails {
+        throw .requestFailed("unused")
+    }
+
+    func playlists(_: PlaylistsCursor) async throws(CatalogError) -> PlaylistsPage {
+        throw .requestFailed("unused")
+    }
+
+    func playlistVideos(_: String) async throws(CatalogError) -> ResultsPage {
+        throw .requestFailed("unused")
+    }
+
+    func morePlaylistVideos(_: PageCursor) async throws(CatalogError) -> ResultsPage {
         throw .requestFailed("unused")
     }
 

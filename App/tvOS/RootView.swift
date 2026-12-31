@@ -16,8 +16,8 @@ struct RootView: View {
     /// The player's cover is on screen, or still closing: an alert has to wait until it's gone.
     @State private var playerIsOpen = false
     @State private var selectedTab: TabID = .subscriptions
-    /// Navigation path (pushed channel pages) of each tab.
-    @State private var paths: [TabID: [ChannelRef]] = [:]
+    /// Navigation path (pushed channel and playlist pages) of each tab.
+    @State private var paths: [TabID: NavigationPath] = [:]
     /// Navigation path of the Settings tab (an open SponsorBlock category or the backup page).
     @State private var settingsPath: [SettingsView.Destination] = []
     /// The user moved focus to the tab bar (not tvOS parking it there, see `focusMoved`).
@@ -185,7 +185,7 @@ struct RootView: View {
             return
         }
         if userIsInTabBar, visitedTabs.contains(selectedTab) {
-            paths[selectedTab] = []
+            paths[selectedTab] = NavigationPath()
             if selectedTab == .settings {
                 settingsPath = []
             }
@@ -194,8 +194,8 @@ struct RootView: View {
         visitedTabs.insert(selectedTab)
     }
 
-    private func path(_ tab: TabID) -> Binding<[ChannelRef]> {
-        Binding(get: { paths[tab] ?? [] }, set: { paths[tab] = $0 })
+    private func path(_ tab: TabID) -> Binding<NavigationPath> {
+        Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })
     }
 
     private static func isInTabBar(_ view: UIView) -> Bool {

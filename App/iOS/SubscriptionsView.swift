@@ -14,7 +14,7 @@ struct SubscriptionsView: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
     @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites = true
-    @State private var path: [ChannelRef] = []
+    @State private var path = NavigationPath()
     /// Selection in the row above the feed. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
 
@@ -49,9 +49,7 @@ struct SubscriptionsView: View {
                     filter = .all
                 }
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 
