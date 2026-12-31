@@ -39,7 +39,7 @@ jobs:
           assert s.count(a) == 1
           s = s.replace(a, """            if let way = UserDefaults.standard.string(forKey: "breakTabBar"), !didAutoplay {
                           DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
-                              func find(_ c: UIViewController) -> UITabBarController? { c as? UITabBarController ?? c.children.lazy.compactMap(find).first }
+                              @MainActor func find(_ c: UIViewController) -> UITabBarController? { c as? UITabBarController ?? c.children.lazy.compactMap(find).first }
                               let roots = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\\.windows).compactMap(\\.rootViewController)
                               guard let c = roots.lazy.compactMap(find).first else { NSLog("TABBAR no controller"); return }
                               NSLog("TABBAR breaking %@", way)
