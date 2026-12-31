@@ -25,7 +25,13 @@ public struct PlaybackQueue {
 
     /// Puts the video first, moving it there if already queued. A full queue drops its last video.
     public func playNext(_ video: VideoSummary) {
-        save(Array(([video] + videos().filter { $0.id != video.id }).prefix(Self.limit)))
+        playNext([video])
+    }
+
+    /// Puts the videos first, in this order, before the ones already queued. A full queue drops its last videos.
+    public func playNext(_ first: [VideoSummary]) {
+        let queued: [VideoSummary] = [].appendingUnique(first + videos())
+        save(Array(queued.prefix(Self.limit)))
     }
 
     public func remove(_ id: VideoID) {

@@ -10,16 +10,14 @@ struct WatchLaterView: View {
     @Environment(WatchLaterModel.self) private var watchLater
     @Environment(SyncModel.self) private var sync
     @Environment(PlaybackController.self) private var playback
-    @State private var path: [ChannelRef] = []
+    @State private var path = NavigationPath()
     @State private var refreshFailed = false
 
     var body: some View {
         NavigationStack(path: $path) {
             content
                 .navigationTitle("Watch Later")
-                .navigationDestination(for: ChannelRef.self) { channel in
-                    ChannelView(catalog: catalog, channel: channel)
-                }
+                .channelDestinations(catalog: catalog)
         }
     }
 

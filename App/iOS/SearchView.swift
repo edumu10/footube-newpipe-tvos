@@ -8,7 +8,7 @@ struct SearchView: View {
 
     @State private var model: SearchModel
     @State private var query = ""
-    @State private var path: [ChannelRef] = []
+    @State private var path = NavigationPath()
     @State private var didApplyLaunchArguments = false
 
     init(catalog: any Catalog) {
@@ -39,9 +39,7 @@ struct SearchView: View {
                 .task(id: query) {
                     await model.queryChanged(query)
                 }
-                .navigationDestination(for: ChannelRef.self) { channel in
-                    ChannelView(catalog: catalog, channel: channel)
-                }
+                .channelDestinations(catalog: catalog)
         }
         .onAppear {
             // Debug/test hooks: `-search <query>` and `-channel <channelID>` launch arguments, once per launch.

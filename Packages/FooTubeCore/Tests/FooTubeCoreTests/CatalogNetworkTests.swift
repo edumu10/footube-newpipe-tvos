@@ -56,6 +56,22 @@ struct CatalogNetworkTests {
         #expect(page.videos.items.allSatisfy { !membersOnly.contains($0.id.rawValue) })
     }
 
+    @Test func `channel playlists open and list their videos`() async throws {
+        let catalog = InnerTubeCatalog()
+        let page = try await catalog.channel("UCSMOQeBJ2RAnuFungnQOxLg") // Blender
+        let first = try await catalog.playlists(#require(page.playlists))
+        print("RESULT playlists page 1: \(first.items.count), e.g. \(first.items.prefix(3).map { "\($0.title) (\($0.videoCount ?? "?"))" })")
+        #expect(first.items.count >= 10)
+        #expect(first.items.allSatisfy { $0.thumbnail != nil && $0.videoCount != nil })
+        let second = try await catalog.playlists(#require(first.next))
+        #expect(!second.items.isEmpty)
+
+        let videos = try await catalog.playlistVideos(#require(first.items.first).id)
+        print("RESULT playlist: \(videos.items.count) videos, e.g. \(videos.items.prefix(3).map(\.title))")
+        #expect(!videos.items.isEmpty)
+        #expect(videos.items.allSatisfy { $0.thumbnail != nil && !$0.title.isEmpty })
+    }
+
     @Test func `search lists the matching channel`() async throws {
         let page = try await InnerTubeCatalog().search("Alexandre Chappel")
         print("RESULT search channels: \(page.channels.map { "\($0.name) \($0.subscriberCount ?? "?")" })")
