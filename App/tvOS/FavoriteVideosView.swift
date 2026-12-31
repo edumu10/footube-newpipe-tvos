@@ -6,7 +6,7 @@ import SwiftUI
 /// owner holds.
 struct FavoriteVideosView: View {
     let catalog: any Catalog
-    @Binding var path: [ChannelRef]
+    @Binding var path: NavigationPath
 
     @Environment(FavoriteVideosModel.self) private var favoriteVideos
 
@@ -27,9 +27,7 @@ struct FavoriteVideosView: View {
                     .scrollClipDisabled() // focused lockups lift past the scroll view's edges
                 }
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 }

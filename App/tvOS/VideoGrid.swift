@@ -11,6 +11,8 @@ struct VideoGrid: View {
     var onOpenChannel: ((ChannelRef) -> Void)?
     /// Called when a card is played.
     var onPlay: (() -> Void)?
+    /// Adds "Play List from Here" to the long-press menu.
+    var onPlayFromHere: ((VideoSummary) -> Void)?
 
     /// Wide gaps leave room for the focused card's lift and shadow.
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 48), count: 4)
@@ -18,7 +20,7 @@ struct VideoGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 64) {
             ForEach(videos) { video in
-                VideoGridCell(video: video, onOpenChannel: onOpenChannel, onPlay: onPlay)
+                VideoGridCell(video: video, onOpenChannel: onOpenChannel, onPlay: onPlay, onPlayFromHere: onPlayFromHere)
                     .onAppear {
                         if video.id == videos.last?.id {
                             onReachEnd?()
@@ -106,13 +108,19 @@ private struct VideoGridCell: View {
     let onOpenChannel: ((ChannelRef) -> Void)?
     var onPlay: (() -> Void)?
     var onRemove: (() -> Void)?
+    var onPlayFromHere: ((VideoSummary) -> Void)?
 
     @Environment(PlaybackController.self) private var playback
     @Environment(WatchHistoryModel.self) private var watchHistory
 
     var body: some View {
         card.contextMenu {
-            VideoMenu(video: video, onOpenChannel: onOpenChannel, onRemove: onRemove)
+            VideoMenu(
+                video: video,
+                onOpenChannel: onOpenChannel,
+                onRemove: onRemove,
+                onPlayFromHere: onPlayFromHere.map { play in { play(video) } },
+            )
         } preview: {
             // An opaque preview of exactly the thumbnail; the default preview snapshots the
             // whole card (thumbnail and text) onto a platter.

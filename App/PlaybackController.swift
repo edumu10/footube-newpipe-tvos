@@ -86,6 +86,13 @@ final class PlaybackController {
             playNextInQueue()
         }
 
+        /// Plays the videos one after another; the ones already queued follow.
+        func playList(_ videos: [VideoSummary]) {
+            guard !videos.isEmpty else { return }
+            queue.playNext(videos)
+            playQueue()
+        }
+
         /// Tries a failed video again; if the queue stopped at it, the queue starts again.
         func retry(_ failure: Failure) {
             if failure.continuesQueue, !queue.videos.isEmpty {

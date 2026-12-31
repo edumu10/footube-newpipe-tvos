@@ -1177,6 +1177,26 @@
         }
       }
     },
+    "Play All": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir todo"
+          }
+        }
+      }
+    },
+    "Play List from Here": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir la lista desde aquí"
+          }
+        }
+      }
+    },
     "Play Next": {
       "localizations": {
         "es": {
@@ -1223,6 +1243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La reproducción salta el segmento una vez y muestra un breve aviso. Si vuelves atrás, se reproduce."
+          }
+        }
+      }
+    },
+    "Playlists": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas"
           }
         }
       }
@@ -1987,6 +2017,16 @@
         }
       }
     },
+    "This channel has no playlists.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este canal no tiene listas."
+          }
+        }
+      }
+    },
     "This channel has no videos.": {
       "localizations": {
         "es": {
@@ -2033,6 +2073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este archivo no es un subscriptions.json de NewPipe."
+          }
+        }
+      }
+    },
+    "This playlist has no videos.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta lista no tiene vídeos."
           }
         }
       }

@@ -1,7 +1,7 @@
 import FooTubeCore
 import SwiftUI
 
-/// Channel header with Subscribe, then its uploads, newest first, with paging.
+/// Channel header with Subscribe and Playlists, then its uploads, newest first, with paging.
 struct ChannelView: View {
     @State private var model: ChannelModel
     @AppStorage(DevicePreference.fullVideosOnlyInChannel) private var fullVideosOnly = true
@@ -74,6 +74,10 @@ struct ChannelView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
+            }
+            if let page = model.page, let start = page.playlists {
+                NavigationLink("Playlists", value: ChannelPlaylists(channel: page.channel, start: start))
+                    .buttonStyle(.bordered)
             }
             Toggle("Full Videos Only", isOn: $fullVideosOnly)
                 .font(.subheadline)

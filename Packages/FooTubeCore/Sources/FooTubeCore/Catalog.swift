@@ -136,6 +136,8 @@ public struct ChannelPage: Sendable {
     /// The channel's About text, trimmed; nil if empty.
     public let description: String?
     public let videos: ResultsPage
+    /// Where the channel's playlists start; nil if it has no "Playlists" tab.
+    public let playlists: PlaylistsCursor?
 }
 
 /// A chapter from the video description, for the player's chapter markers.
@@ -189,6 +191,11 @@ public protocol Catalog: Sendable {
     /// Channel header plus the first page of its uploads ("Videos" tab), newest first.
     func channel(_ id: String) async throws(CatalogError) -> ChannelPage
     func moreChannelVideos(_ cursor: PageCursor) async throws(CatalogError) -> ResultsPage
+    /// One page of a channel's playlists, series and podcasts, in the channel's order.
+    func playlists(_ cursor: PlaylistsCursor) async throws(CatalogError) -> PlaylistsPage
+    /// The first page of a playlist's videos, in the playlist's order.
+    func playlistVideos(_ id: String) async throws(CatalogError) -> ResultsPage
+    func morePlaylistVideos(_ cursor: PageCursor) async throws(CatalogError) -> ResultsPage
     /// Chapters and related videos of a video (YouTube's watch page).
     func details(_ id: VideoID) async throws(CatalogError) -> VideoDetails
     /// Search suggestions for what has been typed so far, most relevant first.
@@ -249,6 +256,7 @@ public struct InnerTubeCatalog: Catalog {
                 videoCount: Self.nonEmpty(header.videoCount),
                 description: Self.nonEmpty(header.shortDescription),
                 videos: withPreferredTitles(Self.page(uploads.videos, token: uploads.continuation, visitorData: nil, channel: ref, shortIDs: uploads.shortIDs)),
+                playlists: header.requestParams[.playlists].map { .tab(channelID: id, params: $0) },
             )
         } catch {
             logger.error("channel \(id, privacy: .private(mask: .hash)) failed: \(error.localizedDescription, privacy: .public)")
@@ -263,6 +271,43 @@ public struct InnerTubeCatalog: Catalog {
             return await withPreferredTitles(Self.page(response.videos, token: response.continuation, visitorData: nil, channel: cursor.channel, shortIDs: response.shortIDs))
         } catch {
             logger.error("channel continuation failed: \(error.localizedDescription, privacy: .public)")
+            throw .requestFailed(error.localizedDescription)
+        }
+    }
+
+    public func playlists(_ cursor: PlaylistsCursor) async throws(CatalogError) -> PlaylistsPage {
+        do {
+            switch cursor {
+            case let .tab(channelID, params):
+                return try await ChannelPlaylistsResponse
+                    .sendThrowingRequest(youtubeModel: Self.model(), data: [.browseId: channelID, .params: params]).page
+            case let .next(token):
+                return try await ChannelPlaylistsResponse.Continuation
+                    .sendThrowingRequest(youtubeModel: Self.model(), data: [.continuation: token]).page
+            }
+        } catch {
+            logger.error("playlists failed: \(error.localizedDescription, privacy: .public)")
+            throw .requestFailed(error.localizedDescription)
+        }
+    }
+
+    public func playlistVideos(_ id: String) async throws(CatalogError) -> ResultsPage {
+        do {
+            let response = try await PlaylistVideosResponse.sendThrowingRequest(youtubeModel: Self.model(), data: [.browseId: id])
+            return await withPreferredTitles(Self.page(response.videos, token: response.continuation, visitorData: nil))
+        } catch {
+            logger.error("playlist \(id, privacy: .private(mask: .hash)) failed: \(error.localizedDescription, privacy: .public)")
+            throw .requestFailed(error.localizedDescription)
+        }
+    }
+
+    public func morePlaylistVideos(_ cursor: PageCursor) async throws(CatalogError) -> ResultsPage {
+        do {
+            let response = try await PlaylistVideosResponse.Continuation
+                .sendThrowingRequest(youtubeModel: Self.model(), data: [.continuation: cursor.token])
+            return await withPreferredTitles(Self.page(response.videos, token: response.continuation, visitorData: nil))
+        } catch {
+            logger.error("playlist continuation failed: \(error.localizedDescription, privacy: .public)")
             throw .requestFailed(error.localizedDescription)
         }
     }
@@ -404,7 +449,7 @@ struct ChannelVideosResponse: YouTubeResponse {
         let tab = channel.channelContentStore[.videos] as? ChannelInfosResponse.Videos
         return ChannelVideosResponse(
             name: channel.name,
-            videos: markingMembersOnly(tab?.items ?? [], in: json),
+            videos: markingMembersOnly(tab?.items ?? [], in: lockups(in: json)),
             continuation: channel.channelContentContinuationStore[.videos] ?? nil,
             shortIDs: shortVideoIDs(in: json),
         )
@@ -427,15 +472,16 @@ struct ChannelVideosResponse: YouTubeResponse {
         static func decodeJSON(json: JSON) -> Continuation {
             let page = ChannelInfosResponse.Videos.decodeContinuation(json: json)
             return Continuation(
-                videos: markingMembersOnly(page.contents?.items ?? [], in: json),
+                videos: markingMembersOnly(page.contents?.items ?? [], in: lockups(in: json)),
                 continuation: page.newContinuationToken,
                 shortIDs: shortVideoIDs(in: json),
             )
         }
     }
 
-    private static func markingMembersOnly(_ results: [any YTSearchResult], in json: JSON) -> [YTVideo] {
-        let membersOnly = membersOnlyVideoIDs(in: json)
+    /// The videos among `results`, with `memberOnly` set on those whose lockup carries the badge.
+    static func markingMembersOnly(_ results: [any YTSearchResult], in lockups: [JSON]) -> [YTVideo] {
+        let membersOnly = membersOnlyVideoIDs(in: lockups)
         return results.compactMap { result in
             guard var video = result as? YTVideo else { return nil }
             if membersOnly.contains(video.videoId) {
@@ -445,9 +491,9 @@ struct ChannelVideosResponse: YouTubeResponse {
         }
     }
 
-    /// IDs of the lockups in a channel tab (first page or continuation) that carry a "Members only" badge.
-    private static func membersOnlyVideoIDs(in json: JSON) -> Set<String> {
-        Set(lockups(in: json).compactMap { lockup -> String? in
+    /// IDs of the lockups that carry a "Members only" badge.
+    private static func membersOnlyVideoIDs(in lockups: [JSON]) -> Set<String> {
+        Set(lockups.compactMap { lockup -> String? in
             let rows = lockup["metadata", "lockupMetadataViewModel", "metadata", "contentMetadataViewModel", "metadataRows"].arrayValue
             let badges = rows.flatMap { $0["badges"].arrayValue }
             return badges.contains { $0["badgeViewModel", "badgeStyle"].string == "BADGE_MEMBERS_ONLY" } ? lockup["contentId"].string : nil

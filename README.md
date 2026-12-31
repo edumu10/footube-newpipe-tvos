@@ -19,7 +19,7 @@ It was built for the **Apple TV HD (4th generation, A8)**, which can only decode
 
 - **Subscriptions** without an account: a feed of the latest uploads from your channels, newest first, with a sidebar to filter by channel (select the channel again to open its page); the last filter is remembered. Mark channels as favorites with a long press to list them first and to get a Favorites filter with only their videos (the same menu reorders them); a dot marks channels with unwatched videos from the last 7 days; favorites sync with the subscriptions, their order stays on each device. Videos you've watched are left out (Settings can show them).
 - **Search** with suggestions while you type; results include matching channels.
-- **Channel pages** with the channel's handle, subscriber and video counts, its description, all uploads and a Subscribe button. Members-only videos are hidden.
+- **Channel pages** with the channel's handle, subscriber and video counts, its description, all uploads and a Subscribe button. Members-only videos are hidden. **Playlists** (this fork) lists the channel's playlists, series and podcasts; on Apple TV, Play All or *Play List from Here* (long press) plays one in order through the queue.
 - **Native player** (`AVPlayerViewController`): Siri Remote scrubbing, the info panel, original audio track, subtitles off by default.
 - **SponsorBlock**: sponsor segments are skipped automatically; other segment types (intro, self-promotion, …) get a "Skip" button. Each category can be set to skip automatically, show the button, or be ignored in Settings.
 - **Chapters** from the video description in the player's Chapters row, with thumbnails, and in a menu in the transport bar with Next and Previous Chapter.

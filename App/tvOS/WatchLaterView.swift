@@ -7,7 +7,7 @@ import SwiftUI
 /// Refresh button syncs Watch Later right away, picking up videos bookmarked in a browser.
 struct WatchLaterView: View {
     let catalog: any Catalog
-    @Binding var path: [ChannelRef]
+    @Binding var path: NavigationPath
 
     @Environment(WatchLaterModel.self) private var watchLater
     @Environment(QueueModel.self) private var queue
@@ -49,9 +49,7 @@ struct WatchLaterView: View {
                     .scrollClipDisabled() // focused lockups lift past the scroll view's edges
                 }
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
     }
 

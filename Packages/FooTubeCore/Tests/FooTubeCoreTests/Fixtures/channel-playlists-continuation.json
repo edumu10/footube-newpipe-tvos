@@ -1,0 +1,78 @@
+{
+ "onResponseReceivedActions": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "lockupViewModel": {
+       "contentId": "PLBsP89CPrMeMV1oP42Zn2DrWpnFoSaufA",
+       "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+       "contentImage": {
+        "collectionThumbnailViewModel": {
+         "primaryThumbnail": {
+          "thumbnailViewModel": {
+           "image": {
+            "sources": [
+             {
+              "url": "https://i9.ytimg.com/s_p/PLBsP89CPrMeMV1oP42Zn2DrWpnFoSaufA/landscape_mqdefault.jpg?sqp=CJCz2NkGir7X7AMICI_G--4FEAE=&rs=AOn4CLAEp7bN1xRn2fAL7QTdaGRKT1olEA&v=1574888207",
+              "width": 320,
+              "height": 180
+             },
+             {
+              "url": "https://i9.ytimg.com/s_p/PLBsP89CPrMeMV1oP42Zn2DrWpnFoSaufA/landscape_sddefault.jpg?sqp=CJCz2NkGir7X7AMICI_G--4FEAE=&rs=AOn4CLAK7dasYd6P3scewyvAHQ0njhJ_9A&v=1574888207",
+              "width": 800,
+              "height": 450
+             },
+             {
+              "url": "https://i9.ytimg.com/s_p/PLBsP89CPrMeMV1oP42Zn2DrWpnFoSaufA/landscape_maxresdefault.jpg?sqp=CJCz2NkGir7X7AMICI_G--4FEAE=&rs=AOn4CLCvf4fCj09zfaBICGyzmkTEtijjcg&v=1574888207",
+              "width": 2560,
+              "height": 1440
+             }
+            ]
+           },
+           "overlays": [
+            {
+             "thumbnailOverlayBadgeViewModel": {
+              "thumbnailBadges": [
+               {
+                "thumbnailBadgeViewModel": {
+                 "icon": {
+                  "sources": [
+                   {
+                    "clientResource": {
+                     "imageName": "PLAYLISTS"
+                    }
+                   }
+                  ]
+                 },
+                 "text": "6 vídeos",
+                 "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+                 "backgroundColor": {
+                  "lightTheme": 3350040,
+                  "darkTheme": 3350040
+                 }
+                }
+               }
+              ],
+              "position": "THUMBNAIL_OVERLAY_BADGE_POSITION_BOTTOM_END"
+             }
+            }
+           ]
+          }
+         }
+        }
+       },
+       "metadata": {
+        "lockupMetadataViewModel": {
+         "title": {
+          "content": "Retro Tech"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -6,13 +6,13 @@ import SwiftUI
 /// returns from the tab bar; the user starts a new search with the keyboard.
 struct SearchView: View {
     let catalog: any Catalog
-    @Binding var path: [ChannelRef]
+    @Binding var path: NavigationPath
 
     @State private var model: SearchModel
     @State private var query = ""
     @State private var didApplyLaunchArguments = false
 
-    init(catalog: any Catalog, path: Binding<[ChannelRef]>) {
+    init(catalog: any Catalog, path: Binding<NavigationPath>) {
         self.catalog = catalog
         _path = path
         _model = State(initialValue: SearchModel(catalog: catalog))
@@ -58,9 +58,7 @@ struct SearchView: View {
             .task(id: query) {
                 await model.queryChanged(query)
             }
-            .navigationDestination(for: ChannelRef.self) { channel in
-                ChannelView(catalog: catalog, channel: channel)
-            }
+            .channelDestinations(catalog: catalog)
         }
         .onAppear {
             // Debug/test hooks: `-search <query>` and `-channel <channelID>` launch arguments, once per launch.

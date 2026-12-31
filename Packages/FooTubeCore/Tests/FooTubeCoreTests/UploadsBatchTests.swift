@@ -35,6 +35,18 @@ private actor FakeUploads: Catalog {
         throw .requestFailed("unused")
     }
 
+    func playlists(_: PlaylistsCursor) async throws(CatalogError) -> PlaylistsPage {
+        throw .requestFailed("unused")
+    }
+
+    func playlistVideos(_: String) async throws(CatalogError) -> ResultsPage {
+        throw .requestFailed("unused")
+    }
+
+    func morePlaylistVideos(_: PageCursor) async throws(CatalogError) -> ResultsPage {
+        throw .requestFailed("unused")
+    }
+
     func suggestions(_: String) async throws(CatalogError) -> [String] {
         throw .requestFailed("unused")
     }

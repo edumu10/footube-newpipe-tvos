@@ -1,7 +1,7 @@
 import FooTubeCore
 import SwiftUI
 
-/// Channel header and its uploads, newest first, with paging.
+/// Channel header with Subscribe and Playlists, then its uploads, newest first, with paging.
 struct ChannelView: View {
     @State private var model: ChannelModel
     @AppStorage(DevicePreference.fullVideosOnlyInChannel) private var fullVideosOnly = true
@@ -74,6 +74,9 @@ struct ChannelView: View {
                     .disabled(model.page == nil) // wait for the real name and avatar
                     if subscriptions.isSubscribed(model.channel.id) {
                         FavoriteButton(channelID: model.channel.id)
+                    }
+                    if let page = model.page, let start = page.playlists {
+                        NavigationLink("Playlists", value: ChannelPlaylists(channel: page.channel, start: start))
                     }
                 }
                 Button {
