@@ -353,6 +353,23 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertEqual(focused(app).label, "Subscriptions")
     }
 
+    /// Whatever way the bar goes away (the CI adds `-breakTabBar`), the next focus moves bring it back.
+    private func checkBarIsRestored(_ way: String) {
+        let app = launch(["-subscribe", "\(blender),\(musicVideos)", "-breakTabBar", way])
+        waitForFeed(app)
+        scrollFeed(app)
+        usleep(20_000_000)
+        logTabBar(app, "broken: \(way)")
+        press(.left)
+        usleep(1_000_000)
+        assertTabBarIsReachable(app, "restored: \(way)")
+    }
+
+    func testBrokenHidden() { checkBarIsRestored("hidden") }
+    func testBrokenAlpha() { checkBarIsRestored("alpha") }
+    func testBrokenController() { checkBarIsRestored("controller") }
+    func testBrokenPosition() { checkBarIsRestored("position") }
+
     /// The sidebar's first row opens the Search tab without the tab bar.
     func testSearchFromTheSidebar() {
         let app = launch(["-subscribe", blender])

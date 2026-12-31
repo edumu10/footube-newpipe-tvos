@@ -26,11 +26,34 @@ jobs:
           fetch-depth: 0
       - name: Volver a la pantalla de main
         if: matrix.version == 'sin-arreglo'
-        run: git checkout origin/main -- App/tvOS/SubscriptionsView.swift App/tvOS/RootView.swift
-      - name: Retrasar el vídeo de prueba para bajar antes por la lista
         run: |
-          sed -i '' 's/^\( *\)playback.play(id)/\1try? await Task.sleep(for: .seconds(30)); playback.play(id)/' App/tvOS/RootView.swift
-          grep -n "seconds(30)); playback" App/tvOS/RootView.swift
+          git checkout origin/main -- App/tvOS/SubscriptionsView.swift App/tvOS/RootView.swift
+          rm App/tvOS/TabBarRestorer.swift
+      - name: Quitar la barra a propósito durante la prueba
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "App/tvOS/RootView.swift"
+          s = open(p, newline="").read()
+          a = "            guard !didAutoplay else { return }"
+          assert s.count(a) == 1
+          s = s.replace(a, """            if let way = UserDefaults.standard.string(forKey: "breakTabBar"), !didAutoplay {
+                          DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+                              func find(_ c: UIViewController) -> UITabBarController? { c as? UITabBarController ?? c.children.lazy.compactMap(find).first }
+                              let roots = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\\.windows).compactMap(\\.rootViewController)
+                              guard let c = roots.lazy.compactMap(find).first else { NSLog("TABBAR no controller"); return }
+                              NSLog("TABBAR breaking %@", way)
+                              switch way {
+                              case "hidden": c.tabBar.isHidden = true
+                              case "alpha": c.tabBar.alpha = 0
+                              case "controller": c.setTabBarHidden(true, animated: false)
+                              default: c.tabBar.transform = CGAffineTransform(translationX: 0, y: -400)
+                              }
+                          }
+                      }
+          """ + a)
+          open(p, "w", newline="").write(s)
+          PY
       - name: Preparar
         run: |
           LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
@@ -53,10 +76,10 @@ jobs:
           T=FooTubeUITests/FocusNavigationUITests
           xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination "id=$UDID" \
             -derivedDataPath build/ui -resultBundlePath build/mando.xcresult CODE_SIGNING_ALLOWED=NO \
-            -only-testing:$T/testTabBarReturnsAfterChangingFilter \
-            -only-testing:$T/testTabBarReturnsAfterThePlayer \
-            -only-testing:$T/testTabBarReturnsAfterThePlayerAndChangingFilter \
-            -only-testing:$T/testMenuReachesTheTabBarAfterThePlayer \
+            -only-testing:$T/testBrokenHidden \
+            -only-testing:$T/testBrokenAlpha \
+            -only-testing:$T/testBrokenController \
+            -only-testing:$T/testBrokenPosition \
             $EXTRA | grep -E "TABBAR|Test Case|error:|Executed|TEST"
       - name: Sacar las capturas
         if: always()
