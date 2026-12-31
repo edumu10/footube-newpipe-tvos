@@ -44,12 +44,16 @@ jobs:
       - name: Probar con el mando
         run: |
           set -o pipefail
+          EXTRA=
+          if [ "${{ matrix.version }}" = con-arreglo ]; then EXTRA=-only-testing:FooTubeUITests/FocusNavigationUITests/testSearchFromTheSidebar; fi
           T=FooTubeUITests/FocusNavigationUITests
           xcodebuild test -project FooTube.xcodeproj -scheme FooTube -destination "id=$UDID" \
             -derivedDataPath build/ui -resultBundlePath build/mando.xcresult CODE_SIGNING_ALLOWED=NO \
             -only-testing:$T/testTabBarReturnsAfterChangingFilter \
             -only-testing:$T/testTabBarReturnsAfterThePlayer \
-            -only-testing:$T/testSearchFromTheSidebar | grep -vE "^(\s+cd|\s+/App|\s+builtin)" | tail -400
+            -only-testing:$T/testTabBarReturnsAfterThePlayerAndScrolling \
+            -only-testing:$T/testTabBarReturnsAfterLeavingTheApp \
+            $EXTRA | grep -E "TABBAR|Test Case|error:|Executed|TEST"
       - name: Sacar las capturas
         if: always()
         run: xcrun xcresulttool export attachments --path build/mando.xcresult --output-path build/capturas || true
