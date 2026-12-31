@@ -187,10 +187,13 @@ final class FocusNavigationUITests: XCTestCase {
     /// Subscribe button and videos are reachable.
     func testChannelOpenedFromSearchStaysOpen() {
         let app = launch(["-search", "brickstory"])
-        // The channel tile shows the subscriber count; the suggestion row above has "brickstory" too.
-        let channel = NSPredicate(format: "label CONTAINS[c] 'brickstory' AND label CONTAINS[c] 'subscribers'")
+        // A channel tile shows its subscriber count or handle. Which one is below the focused search
+        // suggestion depends on YouTube's order, so go to the row and then to its first channel.
+        let channel = NSPredicate(format: "(label CONTAINS[c] ' subscriber' OR label CONTAINS '@') AND NOT (label CONTAINS[c] ' views')")
         XCTAssertTrue(app.buttons.matching(channel).firstMatch.waitForExistence(timeout: 20), "no channel result")
         XCTAssertTrue(move(.down, until: channel, in: app), "channel result not focused: \(focused(app).label)")
+        press(.left, times: 4)
+        XCTAssertTrue(channel.evaluate(with: focused(app)), "left the channel row: \(focused(app).label)")
         press(.select)
         let subscribe = app.buttons.matching(subscribeButton).firstMatch
         XCTAssertTrue(subscribe.waitForExistence(timeout: 20), "channel page did not open")
