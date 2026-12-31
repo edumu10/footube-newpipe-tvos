@@ -45,7 +45,9 @@ struct FeedFilterTests {
         #expect(saved.available(channels: ["A", "B"], favorites: []) == .channel("B"))
     }
 
-    @Test func `favorites hide watched videos by their own switch`() {
+    @Test func `favorites follow the general setting until their button is used`() {
+        #expect(FeedFilter.favorites.hidesWatched(general: true, inFavorites: nil))
+        #expect(!FeedFilter.favorites.hidesWatched(general: false, inFavorites: nil))
         #expect(FeedFilter.favorites.hidesWatched(general: false, inFavorites: true))
         #expect(!FeedFilter.favorites.hidesWatched(general: true, inFavorites: false))
         for filter in [FeedFilter.all, .channel("A")] {

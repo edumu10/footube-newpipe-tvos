@@ -63,6 +63,7 @@ private struct SettingsPage: View {
     @State private var described: Row = .category(.sponsor)
     @State private var confirmation: Confirmation?
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
 
     var body: some View {
         SettingsLayout(title: String(localized: "Settings"), description: description(of: described)) {
@@ -78,7 +79,10 @@ private struct SettingsPage: View {
                     .focused($focus, equals: .restoreDefaults)
             }
             Section("Subscriptions") {
-                Button { hideWatched.toggle() } label: {
+                Button {
+                    hideWatched.toggle()
+                    hideWatchedInFavorites = nil // Favorites too, until its own button is used again
+                } label: {
                     LabeledContent("Hide Watched Videos") { Text(hideWatched ? "On" : "Off") }
                 }
                 .focused($focus, equals: .hideWatched)

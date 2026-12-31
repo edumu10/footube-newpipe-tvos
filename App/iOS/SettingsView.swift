@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Environment(WatchLaterModel.self) private var watchLater
     @Environment(SyncModel.self) private var sync
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
     @State private var turnOffError: String?
     @State private var isImporting = false
     @State private var isExporting = false
@@ -24,7 +25,10 @@ struct SettingsView: View {
             Form {
                 sponsorBlock
                 Section {
-                    Toggle("Hide Watched Videos", isOn: $hideWatched)
+                    Toggle("Hide Watched Videos", isOn: Binding(get: { hideWatched }, set: {
+                        hideWatched = $0
+                        hideWatchedInFavorites = nil // Favorites too, until its own button is used again
+                    }))
                     Button("Import Subscriptions…") { isImporting = true }
                     Button("Export Subscriptions…") { prepareExport() }
                     if let backupMessage {
