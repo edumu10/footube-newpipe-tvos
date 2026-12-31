@@ -14,7 +14,7 @@ struct SubscriptionsView: View {
     @Environment(FeedModel.self) private var feed
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
-    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
     /// Sidebar selection. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
 

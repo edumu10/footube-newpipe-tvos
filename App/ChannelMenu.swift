@@ -76,13 +76,16 @@ struct NewVideosBadge: View {
     }
 }
 
-/// Header button of the Favorites filter: shows or hides its watched videos.
+/// Header button of the Favorites filter: shows or hides its watched videos. Follows the setting for
+/// all subscriptions until it's used.
 struct FavoritesWatchedButton: View {
-    @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatched = true
+    @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var general = true
+    @AppStorage(DevicePreference.hideWatchedInFavorites) private var inFavorites: Bool?
 
     var body: some View {
+        let hideWatched = FeedFilter.favorites.hidesWatched(general: general, inFavorites: inFavorites)
         Button(hideWatched ? LocalizedStringKey("Show Watched") : LocalizedStringKey("Hide Watched")) {
-            hideWatched.toggle()
+            inFavorites = !hideWatched
         }
     }
 }

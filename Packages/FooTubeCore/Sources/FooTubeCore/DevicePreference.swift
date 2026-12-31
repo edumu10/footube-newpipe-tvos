@@ -4,8 +4,8 @@ import Foundation
 public enum DevicePreference {
     /// Subscriptions leave out videos with the Watched mark. Default on.
     public static let hideWatchedInSubscriptions = "hideWatchedInSubscriptions"
-    /// The Favorites filter leaves out videos with the Watched mark, whatever the setting above says.
-    /// Default on; changed by a button in the filter's header.
+    /// The Favorites filter's own choice, made with the button in its header. Absent means the setting
+    /// above, and changing that setting removes it: the last change wins.
     public static let hideWatchedInFavorites = "hideWatchedInFavorites"
     /// The last filter chosen in Subscriptions (`FeedFilter`). Default all.
     public static let subscriptionsFilter = "subscriptionsFilter"

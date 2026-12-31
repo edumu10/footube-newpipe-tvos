@@ -22,10 +22,10 @@ public enum FeedFilter: Hashable, Sendable {
 }
 
 public extension FeedFilter {
-    /// Whether watched videos are left out: Favorites has its own switch, everything else follows the
-    /// general setting.
-    func hidesWatched(general: Bool, inFavorites: Bool) -> Bool {
-        self == .favorites ? inFavorites : general
+    /// Whether watched videos are left out: the general setting, unless the button in Favorites chose
+    /// something else for that filter (`inFavorites`; nil until then).
+    func hidesWatched(general: Bool, inFavorites: Bool?) -> Bool {
+        self == .favorites ? inFavorites ?? general : general
     }
 }
 
