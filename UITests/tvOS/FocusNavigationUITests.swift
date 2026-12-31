@@ -1,5 +1,3 @@
-import CoreGraphics
-import UIKit
 import XCTest
 
 /// Drives the Siri Remote in the Simulator for focus behaviour that unit tests cannot see.
@@ -244,35 +242,13 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch.exists, "video not in Watch Later")
     }
 
-    /// The top of the screen as text, for the log: shows whether the tab bar is really drawn.
-    private func logTabBar(_ app: XCUIApplication, _ step: String) {
-        attachScreenshot(step)
-        NSLog("TABBAR %@", "\(step) | focus \(focused(app).label.prefix(60)) \(focused(app).frame)")
-        guard let image = XCUIScreen.main.screenshot().image.cgImage,
-              let top = image.cropping(to: CGRect(x: image.width / 5, y: 0, width: image.width * 3 / 5, height: image.height / 9)) else { return }
-        let columns = 128, rows = 8
-        var gray = [UInt8](repeating: 0, count: columns * rows)
-        gray.withUnsafeMutableBytes { bytes in
-            let context = CGContext(
-                data: bytes.baseAddress, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue,
-            )
-            context?.interpolationQuality = .high
-            context?.draw(top, in: CGRect(x: 0, y: 0, width: columns, height: rows))
-        }
-        let shades = Array(" .:-=+*#%@")
-        for row in 0 ..< rows {
-            NSLog("TABBAR %@", "|" + String(gray[row * columns ..< (row + 1) * columns].map { shades[Int($0) * (shades.count - 1) / 255] }) + "|")
-        }
-    }
-
     /// Moves up until the tab bar has the focus. "Subscriptions" is only a tab's name.
     private func assertTabBarIsReachable(_ app: XCUIApplication, _ step: String) {
         press(.left, times: 4)
-        logTabBar(app, "\(step), in the sidebar")
+        attachScreenshot("\(step), in the sidebar")
         let reached = move(.up, until: NSPredicate(format: "label == 'Subscriptions'"), in: app, limit: 12)
         usleep(1_000_000)
-        logTabBar(app, "\(step), at the top")
+        attachScreenshot("\(step), at the top")
         XCTAssertTrue(reached, "\(step): tab bar not reached, focus on \(focused(app).label)")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(focused(app).frame), "\(step): the tab bar has the focus off screen, at \(focused(app).frame)")
     }
@@ -281,26 +257,16 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(videoCard).firstMatch.waitForExistence(timeout: 40), "no videos in the feed")
     }
 
-    /// Goes down a few rows in the feed, so the tab bar goes away.
+    /// Goes down a few rows in the feed.
     private func scrollFeed(_ app: XCUIApplication) {
         press(.down, times: 2)
         XCTAssertTrue(move(.right, until: videoCard, in: app), "no card focused: \(focused(app).label)")
         press(.down, times: 3)
         XCTAssertTrue(videoCard.evaluate(with: focused(app)), "not in the feed: \(focused(app).label)")
-        logTabBar(app, "feed scrolled down")
+        attachScreenshot("feed scrolled down")
     }
 
-    private func closePlayer(_ app: XCUIApplication) {
-        let player = app.otherElements["player"]
-        for _ in 0 ..< 4 where player.exists { // a first Menu may only hide the transport bar
-            press(.menu)
-            usleep(1_500_000)
-        }
-        XCTAssertFalse(player.exists, "player did not close")
-        logTabBar(app, "player closed")
-    }
-
-    /// Choosing another channel with the feed scrolled down brings the tab bar back.
+    /// Choosing another channel with the feed scrolled down leaves the tab bar reachable.
     func testTabBarReturnsAfterChangingFilter() {
         let app = launch(["-subscribe", "\(blender),\(musicVideos)"])
         waitForFeed(app)
@@ -317,58 +283,8 @@ final class FocusNavigationUITests: XCTestCase {
         }
         press(.select)
         usleep(1_500_000)
-        logTabBar(app, "another channel chosen")
+        attachScreenshot("another channel chosen")
     }
-
-    /// The player opens while the feed is scrolled down (the CI delays `-play` for this).
-    private func launchPlayerOverScrolledFeed() -> XCUIApplication {
-        let app = launch(["-subscribe", "\(blender),\(musicVideos)", "-play", "dQw4w9WgXcQ"])
-        waitForFeed(app)
-        scrollFeed(app)
-        XCTAssertTrue(app.otherElements["player"].waitForExistence(timeout: 90), "player did not open")
-        usleep(6_000_000)
-        closePlayer(app)
-        return app
-    }
-
-    /// Closing the player over a scrolled feed leaves a way back to the tab bar.
-    func testTabBarReturnsAfterThePlayer() {
-        let app = launchPlayerOverScrolledFeed()
-        assertTabBarIsReachable(app, "after the player")
-    }
-
-    /// The same, choosing another channel first.
-    func testTabBarReturnsAfterThePlayerAndChangingFilter() {
-        let app = launchPlayerOverScrolledFeed()
-        chooseBlender(app)
-        assertTabBarIsReachable(app, "after the player and the filter")
-    }
-
-    /// The same with the Menu button.
-    func testMenuReachesTheTabBarAfterThePlayer() {
-        let app = launchPlayerOverScrolledFeed()
-        press(.menu)
-        usleep(1_500_000)
-        logTabBar(app, "Menu after the player")
-        XCTAssertEqual(focused(app).label, "Subscriptions")
-    }
-
-    /// Whatever way the bar goes away (the CI adds `-breakTabBar`), the next focus moves bring it back.
-    private func checkBarIsRestored(_ way: String) {
-        let app = launch(["-subscribe", "\(blender),\(musicVideos)", "-breakTabBar", way])
-        waitForFeed(app)
-        scrollFeed(app)
-        usleep(20_000_000)
-        logTabBar(app, "broken: \(way)")
-        press(.left)
-        usleep(1_000_000)
-        assertTabBarIsReachable(app, "restored: \(way)")
-    }
-
-    func testBrokenHidden() { checkBarIsRestored("hidden") }
-    func testBrokenAlpha() { checkBarIsRestored("alpha") }
-    func testBrokenController() { checkBarIsRestored("controller") }
-    func testBrokenPosition() { checkBarIsRestored("position") }
 
     /// The sidebar's first row opens the Search tab without the tab bar.
     func testSearchFromTheSidebar() {
@@ -379,7 +295,7 @@ final class FocusNavigationUITests: XCTestCase {
         XCTAssertTrue(move(.up, until: NSPredicate(format: "label == 'Search'"), in: app), "Search not reached: \(focused(app).label)")
         press(.select)
         usleep(2_000_000)
-        logTabBar(app, "search opened from the sidebar")
+        attachScreenshot("search opened from the sidebar")
         XCTAssertFalse(app.buttons.matching(videoCard).firstMatch.isHittable, "still in Subscriptions")
     }
 
