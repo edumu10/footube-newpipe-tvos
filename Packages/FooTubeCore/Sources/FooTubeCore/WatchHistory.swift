@@ -124,6 +124,41 @@ public struct WatchHistory: SyncableStore {
         }
     }
 
+    /// For `AppBackup`: adds the missing videos, the newest ones if not all fit. A video that is already
+    /// here keeps its later position, and is watched if either says so.
+    func restore(_ backup: [WatchEntry]) throws -> AppBackup.Added {
+        let document = document()
+        let known = Set(document.entries.map(\.videoID))
+        var seen = Set<VideoID>()
+        let usable = backup
+            .filter { $0.duration > 0 && $0.position >= 0 }
+            .sorted { $0.updatedAt > $1.updatedAt }
+            .filter { seen.insert($0.videoID).inserted }
+        let missing = usable.filter { !known.contains($0.videoID) }
+        let fitting = missing.prefix(max(Self.capacity - known.count, 0))
+        let restored = usable.filter { known.contains($0.videoID) } + Self.entries(Array(fitting), after: document.clearedAt)
+        try replace(merge(document, HistoryDocument(entries: restored), lastSyncAt: nil, now: now()))
+        return AppBackup.Added(count: fitting.count, leftOut: missing.count - fitting.count)
+    }
+
+    /// `entries` (newest first) in the same order, but all updated after `clearedAt`: earlier ones would
+    /// count as cleared, here and on every synced device.
+    private static func entries(_ entries: [WatchEntry], after clearedAt: Date?) -> [WatchEntry] {
+        guard var latest = clearedAt else { return entries }
+        let moved = entries.reversed().map { entry in
+            latest = max(entry.updatedAt, latest + 0.001)
+            return WatchEntry(
+                videoID: entry.videoID,
+                position: entry.position,
+                duration: entry.duration,
+                updatedAt: latest,
+                watched: entry.watched,
+                video: entry.video,
+            )
+        }
+        return moved.reversed()
+    }
+
     /// For sync. Migrates `watchHistory.v1` on first use; entries keep their `updatedAt`.
     public func document() -> HistoryDocument {
         defaults.syncDocument(HistoryDocument.self, forKey: key, migratingFrom: legacyKey, logger: logger) {

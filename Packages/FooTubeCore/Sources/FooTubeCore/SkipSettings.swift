@@ -67,6 +67,12 @@ public struct SkipSettingsStore: SyncableStore {
         }
     }
 
+    /// For `AppBackup`: replaces the settings with the backup's.
+    func restore(_ overrides: [String: String]) throws {
+        guard overrides != document().overrides else { return }
+        try replace(SkipSettingsDocument(changedAt: SyncCoding.timestamp(now()), overrides: overrides))
+    }
+
     /// For sync. Migrates `skipSettings.v1` on first use; settings that differ from the default get
     /// `changedAt` = migration time, default ones stay "never changed".
     public func document() -> SkipSettingsDocument {

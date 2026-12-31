@@ -36,6 +36,13 @@ public struct PlaybackQueue {
         defaults.removeObject(forKey: key)
     }
 
+    /// For `AppBackup`: the backup's videos go after the ones already here.
+    func restore(_ backup: [VideoSummary]) -> AppBackup.Added {
+        let (videos, added) = AppBackup.adding(backup, to: videos(), limit: Self.limit)
+        save(videos)
+        return added
+    }
+
     private func save(_ videos: [VideoSummary]) {
         guard let data = try? JSONEncoder().encode(videos) else { return }
         defaults.set(data, forKey: key)

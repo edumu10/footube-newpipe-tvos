@@ -10,7 +10,9 @@ let package = Package(
         .library(name: "FooTubeCore", targets: ["FooTubeCore"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/alexeichhorn/YouTubeKit", exact: "0.4.9"),
+        // main after 0.4.12: no release yet picks the player variant that matches YouTube's 8-digit
+        // signature timestamps. Go back to `exact:` once one does.
+        .package(url: "https://github.com/alexeichhorn/YouTubeKit", revision: "90a6270e62b6db94340e7bd4b09d1280e6ea8073"),
         .package(path: "../InnerTubeKit"),
     ],
     targets: [

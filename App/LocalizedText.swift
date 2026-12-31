@@ -34,6 +34,7 @@ extension SubscriptionBackup.Failure {
         case let .tooManySubscriptions(count):
             String(localized: "The file has \(count) new channels; FooTube can import \(SubscriptionBackup.maxSubscriptions) at most. Nothing was imported.")
         case .unreadable: String(localized: "This isn't a NewPipe subscriptions.json file.")
+        case .newerFormat: String(localized: "This backup is from a newer FooTube. Update FooTube on this device first.")
         }
     }
 }

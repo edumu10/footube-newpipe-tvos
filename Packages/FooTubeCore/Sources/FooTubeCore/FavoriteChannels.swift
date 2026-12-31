@@ -64,6 +64,12 @@ public struct FavoriteChannels {
         defaults.set(ids, forKey: key)
     }
 
+    /// For `AppBackup`: the backup's order, then the favorites it doesn't have.
+    func restore(_ backup: [String]) {
+        var seen = Set<String>()
+        defaults.set((backup + ordered()).filter { seen.insert($0).inserted }, forKey: key)
+    }
+
     /// Swaps a favorite with the one before (-1) or after it (1), see `moved`.
     public func move(_ channelID: String, by offset: Int, visible: Set<String>) {
         guard let order = Self.moved(channelID, by: offset, in: ordered(), visible: visible) else { return }

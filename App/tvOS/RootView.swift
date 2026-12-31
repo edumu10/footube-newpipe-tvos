@@ -18,7 +18,7 @@ struct RootView: View {
     @State private var selectedTab: TabID = .subscriptions
     /// Navigation path (pushed channel pages) of each tab.
     @State private var paths: [TabID: [ChannelRef]] = [:]
-    /// Navigation path of the Settings tab (an open SponsorBlock category or subscription transfer).
+    /// Navigation path of the Settings tab (an open SponsorBlock category or the backup page).
     @State private var settingsPath: [SettingsView.Destination] = []
     /// The user moved focus to the tab bar (not tvOS parking it there, see `focusMoved`).
     @State private var userIsInTabBar = false

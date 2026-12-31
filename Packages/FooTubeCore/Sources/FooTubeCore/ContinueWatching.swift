@@ -27,6 +27,16 @@ public struct ContinueWatching {
     public func remove(_ entry: WatchEntry) {
         var marks = removed()
         marks[entry.videoID] = entry.updatedAt
+        save(marks)
+    }
+
+    /// For `AppBackup`: the later mark of each video.
+    func restore(_ backup: [String: Date]) {
+        let marks = backup.compactMap { id, date in VideoID(id).map { ($0, date) } }
+        save(removed().merging(marks, uniquingKeysWith: max))
+    }
+
+    private func save(_ marks: [VideoID: Date]) {
         let newest = marks.sorted { $0.value > $1.value }.prefix(Self.capacity)
         defaults.set(Dictionary(uniqueKeysWithValues: newest.map { ($0.key.rawValue, $0.value.timeIntervalSince1970) }), forKey: key)
     }

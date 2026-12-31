@@ -12,6 +12,10 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
   - `App/SubscriptionsModel.swift`, `App/tvOS/SettingsView.swift` (página con código QR vía Core Image) y `App/iOS/SettingsView.swift` (`fileImporter`/`fileExporter`).
   - Tests offline: `Tests/FooTubeCoreTests/SubscriptionBackupTests.swift` y `SubscriptionBackupServerTests.swift`.
   - Textos nuevos en `App/Localizable.xcstrings` (inglés y español).
+- **Función añadida: copia de seguridad completa (solo Apple TV)**
+  - `AppBackup.swift` guarda en un archivo los canales, los favoritos y su orden, los grupos, los vídeos favoritos, *Ver más tarde*, la cola, el historial, las velocidades por canal y los ajustes. Es un `subscriptions.json` de NewPipe con un objeto `footube` añadido, así que NewPipe y las versiones anteriores siguen leyendo los canales.
+  - Restaurar añade lo que falta y solo sustituye los ajustes. Si una lista está llena, no quita nada: cuenta los vídeos que no caben. Un archivo dañado o de una versión más nueva no cambia nada.
+  - No incluye la dirección ni el token de sincronización, ni las búsquedas recientes.
 - **Función añadida: selector de subtítulos en el reproductor**
    - `Packages/FooTubeCore/Sources/FooTubeCore/HLSMasterPlaylist.swift` conserva las pistas `SUBTITLES`/`CLOSED-CAPTIONS` con `DEFAULT=NO,AUTOSELECT=NO` (apagadas por defecto).
    - `App/PlayerSession.swift` expone las pistas legibles del stream, aplica el idioma recordado al empezar cada vídeo y sincroniza el estado con el botón de subtítulos de AVKit.
@@ -24,7 +28,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - *Suscripciones* se abre con el último filtro elegido (`DevicePreference.subscriptionsFilter`, solo en este dispositivo).
-   - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). No se exportan.
+   - La marca va con la suscripción (`SubscriptionStore.swift`) y se sincroniza si la sincronización está activada; el orden se guarda en cada dispositivo (`FavoriteChannels.swift`). Una versión antigua de la app puede quitar la marca del servidor al escribir (ver `SPEC-sync-client.md`). La copia de seguridad completa guarda las marcas y el orden.
 - **Función añadida: vídeos favoritos (solo Apple TV)**
    - Mantén pulsado un vídeo o usa el corazón de la barra de reproducción para marcarlo; la pestaña *Vídeos favoritos* los lista, el último marcado primero. Es una lista aparte de los canales favoritos y de *Ver más tarde*.
    - Solo en el dispositivo (`FavoriteVideos.swift`), hasta 300 vídeos: con la lista llena avisa en vez de borrar los antiguos. En iPhone/iPad no aparece.
@@ -51,8 +55,9 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 ## Cómo usar la importación/exportación
 
-- **En Apple TV**: Ajustes → *Import / Export Subscriptions*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/`. Ábrela en el iPhone o Mac en la misma Wi-Fi:
-  - **Exportar**: pulsa *Descargar* para guardar `subscriptions.json` (formato NewPipe, importable también en PipePipe/FreeTube).
+- **En Apple TV**: Ajustes → *Guardar o restaurar una copia*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/`. Ábrela en el móvil o el ordenador en la misma Wi-Fi:
+  - **Copia completa**: pulsa *Descargar copia*; para restaurarla, *Elegir archivo*.
+  - **Exportar**: pulsa *Descargar canales* para guardar `subscriptions.json` (formato NewPipe, importable también en PipePipe/FreeTube).
   - **Importar**: pulsa *Elegir archivo* y selecciona tu `subscriptions.json`. También sirve `curl --data-binary @subscriptions.json "<URL>"`. La página muestra cuántos canales se importaron y cuántos se omitieron. Solo se importan canales de YouTube con ID `UC…`; los `@handle`, URLs de usuario y servicios ajenos (SoundCloud, etc.) se cuentan como omitidos.
   - Las fotos de los canales importados aparecen tras la siguiente actualización de novedades.
 - **En iPhone/iPad**: Ajustes → *Import Subscriptions…* / *Export Subscriptions…* usa el selector de archivos del sistema.

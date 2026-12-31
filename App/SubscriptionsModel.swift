@@ -143,7 +143,7 @@ final class SubscriptionsModel {
         }
     }
 
-    /// A local transfer server backed by this model's store, so imports are visible right away.
+    /// A local transfer server for backups, backed by this model's store and the other lists next to it.
     var backupServer: SubscriptionBackupServer {
         SubscriptionBackupServer(store: store)
     }
@@ -166,6 +166,7 @@ final class SubscriptionsModel {
     /// Refreshes the UI and schedules a sync after an external writer (the local transfer server)
     /// changed the store.
     func reloadAndNotifyChange() {
+        groups = groupStore.groups()
         readChannels()
         onLocalChange?()
     }

@@ -53,7 +53,7 @@ struct SubscriptionBackupServerTests {
         #expect(try SubscriptionBackup.parse(body).channels.map(\.id) == [blender.id])
 
         let other = SubscriptionStore(defaults: freshDefaults())
-        var notified: SubscriptionBackup.ParseResult?
+        var notified: AppBackup.Result?
         let post = BackupHTTP.parse(request("POST", path, body: body), token: token, maxBody: SubscriptionBackup.maxBytes)
         guard case let .request(postRequest) = post else { Issue.record("expected a POST request"); return }
         let postResponse = BackupHTTP.handle(postRequest, token: token, store: other, onImport: { notified = $0 })

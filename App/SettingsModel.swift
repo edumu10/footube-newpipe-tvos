@@ -24,6 +24,12 @@ final class SettingsModel {
         skip = store.load()
     }
 
+    /// Reads the store again and schedules a sync after a restored backup changed it.
+    func reloadAndNotifyChange() {
+        reload()
+        onLocalChange?()
+    }
+
     func setBehavior(_ behavior: SkipBehavior, for category: SponsorCategory) {
         skip.set(behavior, for: category)
         store.save(skip)
@@ -35,19 +41,4 @@ final class SettingsModel {
         store.save(skip)
         onLocalChange?()
     }
-}
-
-/// Display preferences of this device only (UserDefaults keys for `@AppStorage`; not synced).
-enum DevicePreference {
-    /// Subscriptions leave out videos with the Watched mark. Default on.
-    static let hideWatchedInSubscriptions = "hideWatchedInSubscriptions"
-    /// The Favorites filter leaves out videos with the Watched mark, whatever the setting above says.
-    /// Default on; changed by a button in the filter's header.
-    static let hideWatchedInFavorites = "hideWatchedInFavorites"
-    /// The last filter chosen in Subscriptions (`FeedFilter`). Default all.
-    static let subscriptionsFilter = "subscriptionsFilter"
-    /// Channel pages leave out Shorts and live streams. Default on.
-    static let fullVideosOnlyInChannel = "fullVideosOnlyInChannel"
-    /// Language tag of the last subtitle track chosen in the player; absent means Off.
-    static let subtitleLanguage = "subtitleLanguage"
 }
