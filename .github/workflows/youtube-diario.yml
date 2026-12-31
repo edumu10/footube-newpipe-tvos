@@ -1,0 +1,80 @@
+name: Prueba diaria con YouTube
+
+# Abre cinco vídeos reales con el extractor de la app, para saber pronto si YouTube ha cambiado algo.
+# Nunca cambia código ni publica nada. Un fallo no pone la ejecución en rojo: el resultado se ve en su
+# resumen y el trabajo «fallo» solo se ejecuta si YouTube no ha respondido bien.
+# GitHub desactiva las ejecuciones programadas tras 60 días sin actividad en el repositorio.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # En pruebas: YouTube puede bloquear las máquinas de GitHub. Con "true", dos días seguidos de
+  # fallos abren una incidencia, que se cierra sola cuando la prueba vuelve a salir bien.
+  AVISAR: "false"
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  probar:
+    # Runner estándar: gratis en repositorios públicos. No usar los "-large" ni "-xlarge".
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      resultado: ${{ steps.resultado.outputs.resultado }}
+      detalle: ${{ steps.resultado.outputs.detalle }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compilar las pruebas
+        run: |
+          # El paquete pide Swift tools 6.2 (Xcode 26); elige el Xcode más nuevo del runner.
+          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+          swift build --build-tests --package-path Packages/FooTubeCore
+
+      - name: Abrir los vídeos
+        id: videos
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          FOOTUBE_NETWORK_TESTS: "1"
+        run: |
+          set -o pipefail
+          swift test --skip-build --package-path Packages/FooTubeCore \
+            --filter "ResolverNetworkTests.*at least four" 2>&1 | tee salida.txt
+
+      - name: Resultado
+        id: resultado
+        env:
+          PRUEBA: ${{ steps.videos.outcome }}
+        run: bash scripts/youtube-diario.sh resultado salida.txt
+
+  fallo:
+    # Marca de que hoy ha fallado: la ejecución de mañana la busca.
+    needs: probar
+    if: needs.probar.outputs.resultado == 'fallo'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "YouTube no ha respondido como se esperaba. El detalle está en el resumen."
+
+  avisar:
+    needs: probar
+    if: github.event_name == 'schedule' && needs.probar.outputs.resultado != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULTADO: ${{ needs.probar.outputs.resultado }}
+      DETALLE: ${{ needs.probar.outputs.detalle }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/youtube-diario.sh avisar

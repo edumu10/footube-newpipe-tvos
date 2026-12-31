@@ -53,6 +53,10 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Tests offline en `Packages/FooTubeCore/Tests/FooTubeCoreTests/CatalogMappingTests.swift`.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 
+## Prueba diaria con YouTube
+
+`.github/workflows/youtube-diario.yml` abre cada mañana cinco vídeos reales con el extractor de la app, en una máquina gratuita de GitHub. El resultado sale en el resumen de cada ejecución. Con `AVISAR: "true"`, dos fallos seguidos abren una incidencia, que se cierra sola cuando vuelve a ir bien; está en `"false"` hasta comprobar que YouTube no bloquea esas máquinas. Uno de los cinco vídeos (infantil) falla siempre, y la prueba lo admite.
+
 ## Cómo usar la importación/exportación
 
 - **En Apple TV**: Ajustes → *Guardar o restaurar una copia*. Aparece un QR y una URL `http://<IP-de-la-Apple-TV>:<puerto>/<token>/`. Ábrela en el móvil o el ordenador en la misma Wi-Fi:
