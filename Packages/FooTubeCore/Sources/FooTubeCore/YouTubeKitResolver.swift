@@ -20,37 +20,37 @@ public struct YouTubeKitResolver: StreamResolver {
     public func resolve(_ videoID: VideoID) async throws(ResolveError) -> ResolvedStream {
         let video = YouTube(videoID: videoID.rawValue, methods: [.local])
 
-        // What happened with HLS, carried into the error if the muxed fallback fails too.
-        let hlsOutcome: String
+        // Carried into the error if the muxed fallback fails too.
+        let hls: HLSFailure
         do {
             if let master = try await video.livestreams.first(where: { $0.streamType == .hls })?.url {
                 if let stream = try await filteredHLS(videoID: videoID, master: master) {
                     logger.info("\(videoID, privacy: .private(mask: .hash)): \(stream.summary, privacy: .public)")
                     return stream
                 }
-                hlsOutcome = "HLS offered but no H.264 ≤ \(profile.maxHeight)p variant"
+                hls = .noPlayableVariant(maxHeight: profile.maxHeight)
             } else {
-                hlsOutcome = "no HLS offered"
+                hls = .notOffered
             }
         } catch {
-            hlsOutcome = "HLS failed (\(error.localizedDescription))"
+            hls = .failed(ResolveError(error))
         }
-        logger.info("\(videoID, privacy: .private(mask: .hash)): \(hlsOutcome, privacy: .public); trying muxed")
+        logger.info("\(videoID, privacy: .private(mask: .hash)): \(hls.detail, privacy: .public); trying muxed")
 
         let streams: [YouTubeKit.Stream]
         do {
             // `streams` checks availability first, so its error (private, removed, …) is the precise one.
             streams = try await video.streams
         } catch {
-            let mapped = Self.map(error)
+            let mapped = ResolveError(error)
             logger.error("\(videoID, privacy: .private(mask: .hash)): \(mapped.message, privacy: .public)")
             throw mapped
         }
 
         let candidates = streams.map(Self.candidate)
         guard let best = StreamSelector.bestMuxed(candidates, for: profile), let height = best.height else {
-            let error = ResolveError.noPlayableStream(
-                detail: "\(hlsOutcome); \(candidates.count) streams, none muxed H.264 ≤ \(profile.maxHeight)p with AAC",
+            let error = hls.withoutMuxed(
+                detail: "\(candidates.count) streams, none muxed H.264 ≤ \(profile.maxHeight)p with AAC",
             )
             logger.error("\(videoID, privacy: .private(mask: .hash)): \(error.message, privacy: .public)")
             throw error
@@ -60,7 +60,7 @@ public struct YouTubeKitResolver: StreamResolver {
         try? await streams.first { $0.url == best.url }?.waitUntilAvailable()
         let status = await firstBytesStatus(best.url)
         guard status == 200 || status == 206 else {
-            let error = ResolveError.noPlayableStream(detail: "\(hlsOutcome); muxed itag \(best.itag) returned HTTP \(status)")
+            let error = hls.withMuxedRefused(itag: best.itag, status: status)
             logger.error("\(videoID, privacy: .private(mask: .hash)): \(error.message, privacy: .public)")
             throw error
         }
@@ -72,7 +72,7 @@ public struct YouTubeKitResolver: StreamResolver {
     private func filteredHLS(videoID: VideoID, master: URL) async throws -> ResolvedStream? {
         let (data, response) = try await session.data(from: master)
         if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
-            throw URLError(.badServerResponse, userInfo: [NSLocalizedDescriptionKey: "master playlist HTTP \(status)"])
+            throw ResolveError.extractionFailed(step: .refused, reason: "master playlist HTTP \(status)")
         }
         guard let text = String(data: data, encoding: .utf8),
               let filtered = HLSMasterPlaylist.filtered(text, for: profile) else { return nil }
@@ -125,11 +125,12 @@ public struct YouTubeKitResolver: StreamResolver {
     /// Longest wait for the thumbnail sources before playback starts without thumbnails.
     static let iFrameDeadline: Duration = .seconds(1)
 
-    private func firstBytesStatus(_ url: URL) async -> Int {
+    /// HTTP status of the first bytes, or nil if there was no answer.
+    private func firstBytesStatus(_ url: URL) async -> Int? {
         var request = URLRequest(url: url)
         request.setValue("bytes=0-1023", forHTTPHeaderField: "Range")
-        guard let (_, response) = try? await session.data(for: request) else { return -1 }
-        return (response as? HTTPURLResponse)?.statusCode ?? -1
+        guard let (_, response) = try? await session.data(for: request) else { return nil }
+        return (response as? HTTPURLResponse)?.statusCode
     }
 
     static func candidate(_ stream: YouTubeKit.Stream) -> StreamCandidate {
@@ -166,19 +167,6 @@ public struct YouTubeKitResolver: StreamResolver {
         case .ec3: .other("ec-3")
         case .ac3: .other("ac-3")
         case let .unknown(name): .other(name)
-        }
-    }
-
-    private static func map(_ error: any Error) -> ResolveError {
-        guard let error = error as? YouTubeKitError else {
-            return .extractionFailed(reason: error.localizedDescription)
-        }
-        switch error {
-        case .videoUnavailable, .videoAgeRestricted, .videoPrivate, .membersOnly, .videoRegionBlocked,
-             .recordingUnavailable, .liveStreamError:
-            return .unavailable(reason: error.errorDescription ?? error.rawValue)
-        default:
-            return .extractionFailed(reason: error.errorDescription ?? error.rawValue)
         }
     }
 }

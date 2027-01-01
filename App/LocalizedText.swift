@@ -22,7 +22,22 @@ extension ResolveError {
                 String(localized: "This video has no format this device can play.")
             #endif
         case let .unavailable(reason): String(localized: "Can't play this video: \(reason)")
-        case let .extractionFailed(reason): String(localized: "Couldn't load this video: \(reason)")
+        case let .extractionFailed(step, reason): step.userMessage ?? String(localized: "Couldn't load this video: \(reason)")
+        }
+    }
+}
+
+extension ExtractionStep {
+    /// What failed and what to do about it; nil if the step isn't known.
+    var userMessage: String? {
+        switch self {
+        case .network: String(localized: "Couldn't reach YouTube. Check your internet connection.")
+        case .page: String(localized: "FooTube didn't understand YouTube's answer. YouTube may have changed something, and FooTube may need an update.")
+        case .noVideo: String(localized: "YouTube didn't send the video. It may be limiting requests: try again in a few minutes.")
+        case .noHLS: String(localized: "YouTube didn't offer this video in a format FooTube can use.")
+        case .decipher: String(localized: "FooTube couldn't decipher YouTube's links. FooTube may need an update.")
+        case .refused: String(localized: "YouTube refused to play the video. Try again in a few minutes.")
+        case .other: nil
         }
     }
 }

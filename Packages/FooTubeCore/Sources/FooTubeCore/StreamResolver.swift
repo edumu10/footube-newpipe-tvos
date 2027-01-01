@@ -35,16 +35,33 @@ public enum ResolveError: Error, Hashable, Sendable {
     case noPlayableStream(detail: String)
     /// The video cannot be played (age restriction, private, region block, members only, unavailable).
     case unavailable(reason: String)
-    /// Extraction itself failed (network, YouTube changes, signature solving).
-    case extractionFailed(reason: String)
+    /// Getting the video from YouTube failed at `step`.
+    case extractionFailed(step: ExtractionStep = .other, reason: String)
 
     public var message: String {
         switch self {
         case let .noPlayableStream(detail): "No stream this Apple TV can play: \(detail)"
         case let .unavailable(reason): "Can't play this video: \(reason)."
-        case let .extractionFailed(reason): "Extraction failed: \(reason)"
+        case let .extractionFailed(step, reason): "Extraction failed [\(step.rawValue)]: \(reason)"
         }
     }
+}
+
+/// The step of getting a video from YouTube that failed. Raw values appear in logs, Settings and the daily test.
+public enum ExtractionStep: String, CaseIterable, Hashable, Sendable {
+    /// YouTube couldn't be reached.
+    case network
+    /// YouTube answered, but not with a page or data the extractor understands.
+    case page
+    /// YouTube sent no video at all, as it does to addresses it takes for bots.
+    case noVideo = "no-video"
+    /// YouTube offered no HLS, and no single file to play instead.
+    case noHLS = "no-hls"
+    /// The links couldn't be deciphered.
+    case decipher
+    /// YouTube gave a link but refused to serve it (such as HTTP 403).
+    case refused
+    case other
 }
 
 public protocol StreamResolver: Sendable {

@@ -123,8 +123,8 @@ struct RootView: View {
         ) { failure in
             Button("Try Again") { playback.retry(failure) }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("YouTube didn't answer as expected. Check your internet connection or try again in a few minutes. The technical detail is in Settings, under Last Playback Error.")
+        } message: { failure in
+            Text("\(failure.message)\n\nThe technical detail is in Settings, under Last Playback Error.")
         }
         .task {
             // Debug/test hooks (simctl/devicectl launch arguments), once per launch:
