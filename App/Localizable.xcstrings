@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@\n\nThe technical detail is in Settings, under Last Playback Error.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nEl detalle técnico está en Ajustes, en «Último error de reproducción»."
+          }
+        }
+      }
+    },
     "%@ skipped": {
       "localizations": {
         "es": {
@@ -487,6 +497,16 @@
         }
       }
     },
+    "Couldn't reach YouTube. Check your internet connection.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido conectar con YouTube. Comprueba la conexión a internet."
+          }
+        }
+      }
+    },
     "Couldn't refresh the feed. Check the connection and try again.": {
       "localizations": {
         "es": {
@@ -713,6 +733,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "FooTube no puede abrir este enlace."
+          }
+        }
+      }
+    },
+    "FooTube couldn't decipher YouTube's links. FooTube may need an update.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FooTube no ha podido descifrar los enlaces de YouTube. Puede que haya que actualizar FooTube."
+          }
+        }
+      }
+    },
+    "FooTube didn't understand YouTube's answer. YouTube may have changed something, and FooTube may need an update.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FooTube no ha entendido la respuesta de YouTube. Puede que YouTube haya cambiado algo y haya que actualizar FooTube."
           }
         }
       }
@@ -2367,16 +2407,6 @@
         }
       }
     },
-    "YouTube didn't answer as expected. Check your internet connection or try again in a few minutes. The technical detail is in Settings, under Last Playback Error.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YouTube no ha respondido como se esperaba. Comprueba la conexión a internet o vuelve a intentarlo dentro de unos minutos. El detalle técnico está en Ajustes, en «Último error de reproducción»."
-          }
-        }
-      }
-    },
     "Tab Bar Brought Back": {
       "localizations": {
         "es": {
@@ -2463,6 +2493,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "fuera de la pantalla (%lld)"
+          }
+        }
+      }
+    },
+    "YouTube didn't offer this video in a format FooTube can use.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube no ha ofrecido este vídeo en un formato que FooTube pueda usar."
+          }
+        }
+      }
+    },
+    "YouTube didn't send the video. It may be limiting requests: try again in a few minutes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube no ha enviado el vídeo. Puede que esté limitando las peticiones: prueba de nuevo en unos minutos."
+          }
+        }
+      }
+    },
+    "YouTube refused to play the video. Try again in a few minutes.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube se ha negado a reproducir el vídeo. Prueba de nuevo en unos minutos."
           }
         }
       }

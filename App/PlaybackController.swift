@@ -19,6 +19,8 @@ final class PlaybackController {
             fileprivate let id: VideoID
             fileprivate let summary: VideoSummary?
             fileprivate let continuesQueue: Bool
+            /// What failed, in the user's language.
+            let message: String
         }
 
         private(set) var failure: Failure?
@@ -222,7 +224,7 @@ final class PlaybackController {
                         status = .idle
                         // Up next or the queue failed: close the finished player, the alert comes after it.
                         session = nil
-                        failure = Failure(id: id, summary: summary, continuesQueue: continuesQueue)
+                        failure = Failure(id: id, summary: summary, continuesQueue: continuesQueue, message: error.userMessage)
                         return
                     }
                 #endif

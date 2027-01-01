@@ -48,6 +48,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Los minutos siguen contando al cambiar de vídeo. Se desactiva al cumplirse y al salir de la app; *Al acabar este vídeo*, también al cerrar el reproductor.
 - **Fallos al abrir un vídeo**
    - Si un vídeo no carga, se intenta una segunda vez a los 2 segundos (`ResolveRetry.swift`). Si vuelve a fallar, en Apple TV sale un mensaje con *Reintentar*, y el detalle técnico queda en Ajustes → *Último error de reproducción*, solo en el dispositivo. Los que YouTube da por no disponibles no se reintentan.
+   - El mensaje dice qué ha fallado (`ExtractionStep` en `StreamResolver.swift`), y el detalle técnico lleva la clave: `network` (sin conexión), `page` (respuesta que no se entiende), `no-video` (YouTube no envía nada, como al bloquear), `no-hls`, `decipher` (enlaces sin descifrar), `refused` (enlace rechazado, como HTTP 403) u `other`. La prueba diaria muestra las mismas claves.
    - La cola salta el vídeo que falla y avisa al empezar el siguiente; con dos fallos seguidos se para (`QueueSkips.swift`). *Reintentar* la empieza otra vez.
 - **Arranque más rápido en *Suscripciones***
    - Si las novedades guardadas tienen menos de 10 minutos y son de los mismos canales, no se vuelven a pedir al abrir; *Actualizar* siempre las pide.

@@ -26,7 +26,11 @@ let package = Package(
         ),
         .testTarget(
             name: "FooTubeCoreTests",
-            dependencies: ["FooTubeCore", .product(name: "InnerTubeKit", package: "InnerTubeKit")],
+            dependencies: [
+                "FooTubeCore",
+                .product(name: "InnerTubeKit", package: "InnerTubeKit"),
+                .product(name: "YouTubeKit", package: "YouTubeKit"),
+            ],
             resources: [.copy("Fixtures")],
             swiftSettings: strict,
         ),
