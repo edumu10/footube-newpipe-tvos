@@ -10,9 +10,9 @@ let package = Package(
         .library(name: "FooTubeCore", targets: ["FooTubeCore"]),
     ],
     dependencies: [
-        // main after 0.4.12: no release yet picks the player variant that matches YouTube's 8-digit
-        // signature timestamps. Go back to `exact:` once one does.
-        .package(url: "https://github.com/alexeichhorn/YouTubeKit", revision: "90a6270e62b6db94340e7bd4b09d1280e6ea8073"),
+        // Our fork of alexeichhorn/YouTubeKit: its main after 0.4.12 (90a6270), plus one failing client or an
+        // unreadable watch page no longer hiding the streams of the others. See FORK.md, «Extractor».
+        .package(url: "https://github.com/edumu10/YouTubeKit", revision: "684222aa0379ca61fc47edc09ff5bba48e85340c"),
         .package(path: "../InnerTubeKit"),
     ],
     targets: [

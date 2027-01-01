@@ -64,6 +64,15 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - En iPhone/iPad se ven las listas y sus vídeos, pero no hay cola ni *Reproducir todo*.
 - `Config/Signing.local.xcconfig` creado a partir de la plantilla (ignorado por git) con `DEVELOPMENT_TEAM = ABCDE12345` y `FOOTUBE_BUNDLE_ID_PREFIX = com.yourname`. **Copia la plantilla y sustituye esos dos valores por los tuyos** antes de compilar en el Mac (ese archivo nunca se sube a GitHub).
 
+## Extractor
+
+Los enlaces de vídeo los consigue [edumu10/YouTubeKit](https://github.com/edumu10/YouTubeKit), copia propia de [alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit) a partir de `90a6270`, con dos cambios:
+
+- Si falla un cliente de YouTube, o no se entiende la página del vídeo, se usan los enlaces de los demás clientes.
+- Se ha quitado el descifrado antiguo con expresiones regulares (`Cipher.swift`), que ya no usaba nadie.
+
+La revisión usada está fijada en `Packages/FooTubeCore/Package.swift`; nada se actualiza solo.
+
 ## Prueba diaria con YouTube
 
 `.github/workflows/youtube-diario.yml` abre cada mañana cinco vídeos reales con el extractor de la app, en una máquina gratuita de GitHub. El resultado sale en el resumen de cada ejecución. Con `AVISAR: "true"`, dos fallos seguidos abren una incidencia, que se cierra sola cuando vuelve a ir bien; está en `"false"` hasta comprobar que YouTube no bloquea esas máquinas. Uno de los cinco vídeos (infantil) falla siempre, y la prueba lo admite.
