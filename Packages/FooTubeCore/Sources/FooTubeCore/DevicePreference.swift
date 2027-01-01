@@ -7,6 +7,8 @@ public enum DevicePreference {
     /// The Favorites filter's own choice, made with the button in its header. Absent means the setting
     /// above, and changing that setting removes it: the last change wins.
     public static let hideWatchedInFavorites = "hideWatchedInFavorites"
+    /// Subscriptions leave out shorter videos (`MinimumDuration`). Default off.
+    public static let minimumDuration = "minimumDuration"
     /// The last filter chosen in Subscriptions (`FeedFilter`). Default all.
     public static let subscriptionsFilter = "subscriptionsFilter"
     /// Channel pages leave out Shorts and live streams. Default on.
@@ -19,6 +21,7 @@ public enum DevicePreference {
     struct Values: Codable {
         let hideWatchedInSubscriptions: Bool?
         let hideWatchedInFavorites: Bool?
+        let minimumDuration: Int?
         let fullVideosOnlyInChannel: Bool?
         let subtitleLanguage: String?
     }
@@ -27,6 +30,7 @@ public enum DevicePreference {
         Values(
             hideWatchedInSubscriptions: defaults.object(forKey: hideWatchedInSubscriptions) as? Bool,
             hideWatchedInFavorites: defaults.object(forKey: hideWatchedInFavorites) as? Bool,
+            minimumDuration: defaults.object(forKey: minimumDuration) as? Int,
             fullVideosOnlyInChannel: defaults.object(forKey: fullVideosOnlyInChannel) as? Bool,
             subtitleLanguage: defaults.string(forKey: subtitleLanguage),
         )
@@ -35,6 +39,7 @@ public enum DevicePreference {
     static func set(_ values: Values, in defaults: UserDefaults) {
         defaults.set(values.hideWatchedInSubscriptions, forKey: hideWatchedInSubscriptions)
         defaults.set(values.hideWatchedInFavorites, forKey: hideWatchedInFavorites)
+        defaults.set(values.minimumDuration, forKey: minimumDuration)
         defaults.set(values.fullVideosOnlyInChannel, forKey: fullVideosOnlyInChannel)
         defaults.set(values.subtitleLanguage, forKey: subtitleLanguage)
     }

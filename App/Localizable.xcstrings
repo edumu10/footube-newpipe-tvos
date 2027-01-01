@@ -2497,6 +2497,46 @@
         }
       }
     },
+    "Hide Videos Shorter Than": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar vídeos de menos de"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "The recent videos here are shorter than the minimum length chosen in Settings.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los vídeos recientes de aquí duran menos que el mínimo elegido en Ajustes."
+          }
+        }
+      }
+    },
+    "Leaves shorter videos out of All, Favorites and your groups. A channel you choose by itself still shows everything, and live streams and premieres always appear. This setting is for this Apple TV only.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita los vídeos más cortos de «Todos», «Favoritos» y tus grupos. Si eliges un canal concreto se sigue viendo todo, y los directos y estrenos salen siempre. Este ajuste es solo para este Apple TV."
+          }
+        }
+      }
+    },
     "YouTube didn't offer this video in a format FooTube can use.": {
       "localizations": {
         "es": {

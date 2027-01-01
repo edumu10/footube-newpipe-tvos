@@ -15,6 +15,7 @@ struct SubscriptionsView: View {
     @Environment(WatchHistoryModel.self) private var watchHistory
     @AppStorage(DevicePreference.hideWatchedInSubscriptions) private var hideWatched = true
     @AppStorage(DevicePreference.hideWatchedInFavorites) private var hideWatchedInFavorites: Bool?
+    @AppStorage(DevicePreference.minimumDuration) private var minimumDuration = MinimumDuration.off
     /// Sidebar selection. Can name a channel that is gone; `current` is the one in effect.
     @AppStorage(DevicePreference.subscriptionsFilter) private var filter = FeedFilter.all
 
@@ -78,6 +79,10 @@ struct SubscriptionsView: View {
     }
 
     private var videos: [VideoSummary] {
+        minimumDuration.videos(videosOfAnyLength, for: current)
+    }
+
+    private var videosOfAnyLength: [VideoSummary] {
         guard current.hidesWatched(general: hideWatched, inFavorites: hideWatchedInFavorites) else { return allVideos }
         return allVideos.filter { !watchHistory.isWatched($0.id) }
     }
@@ -95,7 +100,10 @@ struct SubscriptionsView: View {
                 if let error = feed.lastError {
                     ErrorMessage(message: error)
                 }
-                if let selected, videos.isEmpty, !feed.isRefreshing {
+                if videos.isEmpty, !videosOfAnyLength.isEmpty, !feed.isRefreshing {
+                    Text("The recent videos here are shorter than the minimum length chosen in Settings.")
+                        .foregroundStyle(.secondary)
+                } else if let selected, videos.isEmpty, !feed.isRefreshing {
                     Text("No recent videos from \(selected.name) in the feed.")
                         .foregroundStyle(.secondary)
                 } else if current == .favorites, videos.isEmpty, !feed.isRefreshing {

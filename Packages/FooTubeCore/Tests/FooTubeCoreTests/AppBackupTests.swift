@@ -61,6 +61,7 @@ struct AppBackupTests {
         ChannelSpeeds(defaults: defaults).set(1.5, for: rick.id)
         defaults.set(false, forKey: DevicePreference.hideWatchedInSubscriptions)
         defaults.set("es", forKey: DevicePreference.subtitleLanguage)
+        defaults.set(2, forKey: DevicePreference.minimumDuration)
         return defaults
     }
 
@@ -85,6 +86,7 @@ struct AppBackupTests {
         #expect(target.object(forKey: DevicePreference.hideWatchedInSubscriptions) as? Bool == false)
         #expect(target.object(forKey: DevicePreference.hideWatchedInFavorites) == nil)
         #expect(target.string(forKey: DevicePreference.subtitleLanguage) == "es")
+        #expect(target.object(forKey: DevicePreference.minimumDuration) as? Int == 2)
     }
 
     @Test func `restoring keeps what the device already has`() throws {

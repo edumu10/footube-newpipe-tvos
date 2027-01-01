@@ -27,6 +27,7 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
    - Mantén pulsado un canal en *Suscripciones* (o usa el botón de su página en Apple TV) para marcarlo; los favoritos se listan primero y el filtro *Favoritos*, justo después de *Todos*, muestra solo sus vídeos.
    - El mismo menú los ordena (*Mover arriba* / *Mover abajo*; a los lados en iPhone/iPad). Los nuevos van al final.
    - El filtro *Favoritos* oculta los vídeos vistos según el ajuste general; su botón (*Mostrar vistos* / *Ocultar vistos*) lo cambia solo ahí, hasta que se vuelve a tocar el ajuste.
+   - *Ajustes → Ocultar vídeos de menos de* (*No*, 1, 2 o 5 min; solo Apple TV) quita los más cortos de *Todos*, *Favoritos* y los grupos, no al elegir un canal concreto. Los directos, los estrenos y los vídeos sin duración conocida se quedan (`MinimumDuration.swift`).
    - Un punto azul marca los canales con vídeos de los últimos 7 días sin ver (`NewVideos.swift`).
    - La barra lateral de Apple TV separa *Favoritos* y *Resto de canales*; en iPhone/iPad, una línea entre los avatares.
    - En Apple TV, la primera fila de la barra lateral es *Buscar*, para llegar sin pasar por la barra de pestañas. Si tvOS deja escondida esa barra en *Suscripciones*, vuelve al mover el foco (`TabBarRestorer.swift`; causa desconocida, no aparece en el simulador). *Ajustes → Barra de pestañas recuperada* aparece si ha ocurrido y dice cuándo, qué le pasaba y qué hubo antes (`LastTabBarRecovery.swift`, solo en el dispositivo).
