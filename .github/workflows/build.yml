@@ -34,6 +34,10 @@ jobs:
       - name: Pruebas del núcleo
         run: swift test --package-path Packages/FooTubeCore
 
+      - name: Pruebas del extractor (sin red)
+        run: |
+          swift test --package-path Packages/FooTubeCore/.build/checkouts/YouTubeKit --scratch-path "$RUNNER_TEMP/extractor" --filter "ClientIsolationTests|ExtractionTests|JSONExtractionTests"
+
       - name: Preparar el simulador de Apple TV
         run: |
           find_tv() {
