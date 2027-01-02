@@ -68,9 +68,10 @@ Este fork parte de [FooTube](https://github.com/framegrabber/FooTube) (MIT), un 
 
 ## Extractor
 
-Los enlaces de vídeo los consigue [edumu10/YouTubeKit](https://github.com/edumu10/YouTubeKit), copia propia de [alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit) a partir de `90a6270`, con dos cambios:
+Los enlaces de vídeo los consigue [edumu10/YouTubeKit](https://github.com/edumu10/YouTubeKit), copia propia de [alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit) a partir de `90a6270`, con tres cambios:
 
 - Si falla un cliente de YouTube, o no se entiende la página del vídeo, se usan los enlaces de los demás clientes.
+- Si visionOS no da HLS, se pide a un segundo cliente, `iosProducer` (la app YouTube Create).
 - Se ha quitado el descifrado antiguo con expresiones regulares (`Cipher.swift`), que ya no usaba nadie.
 
 La revisión usada está fijada en `Packages/FooTubeCore/Package.swift`; nada se actualiza solo. Cada lunes, `.github/workflows/extractor-al-dia.yml` abre una incidencia si hay novedades. Los pasos para actualizar y volver atrás están en [docs/actualizar-extractor.md](docs/actualizar-extractor.md).

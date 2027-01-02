@@ -14,10 +14,10 @@ Cada lunes, `.github/workflows/extractor-al-dia.yml` abre una incidencia si hay 
 
 ## Versiones de cliente
 
-El extractor se presenta ante YouTube como cinco clientes (`CLIENTES` en el script). Sus versiones están escritas a mano, y el aviso las compara con las de yt-dlp, que las mantiene al día. Que sean distintas no significa que algo falle.
+El extractor se presenta ante YouTube como seis clientes (`CLIENTES` en el script). Sus versiones están escritas a mano, y el aviso las compara con las de yt-dlp, que las mantiene al día. Que sean distintas no significa que algo falle.
 
 - Cámbialas en la copia, todas juntas, solo cuando yt-dlp ya las use. La más nueva no siempre es mejor: yt-dlp mantiene algunas antiguas porque las siguientes solo dan formatos que no sirven.
-- La que importa más es `visionOS`, que da el HLS. Compruébala en la tele.
+- Las que más importan son `visionOS`, que da el HLS, e `iosProducer`, que lo da cuando visionOS falla. Compruébalas en la tele; un vídeo infantil usa la segunda.
 - El catálogo (`Packages/InnerTubeKit`) repite la suya en cada petición. No la cambies suelta: se actualiza con una versión nueva de b5i/YouTubeKit. Si fallan la búsqueda o los canales pero no los vídeos, mira ahí.
 
 ## Cuándo

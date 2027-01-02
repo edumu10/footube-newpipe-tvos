@@ -4,8 +4,8 @@ import YouTubeKit
 
 /// Resolves streams on-device with alexeichhorn/YouTubeKit (local extraction only, no remote fallback).
 ///
-/// Order: (1) the HLS master YouTube offers to its visionOS client, filtered to H.264 variants the
-/// device can decode — this covers VOD and live up to 1080p with audio; (2) a muxed H.264+AAC file,
+/// Order: (1) the HLS master YouTube offers to its visionOS client, or else to YouTube Create (also for
+/// "made for kids" videos), filtered to H.264 variants the device can decode — this covers VOD and live up to 1080p with audio; (2) a muxed H.264+AAC file,
 /// checked for HTTP 403 (the web client's muxed URLs need a PO token).
 public struct YouTubeKitResolver: StreamResolver {
     private let profile: DecodeProfile

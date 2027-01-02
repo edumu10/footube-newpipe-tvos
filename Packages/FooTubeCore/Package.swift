@@ -11,8 +11,8 @@ let package = Package(
     ],
     dependencies: [
         // Our fork of alexeichhorn/YouTubeKit: its main after 0.4.12 (90a6270), plus one failing client or an
-        // unreadable watch page no longer hiding the streams of the others. See FORK.md, «Extractor».
-        .package(url: "https://github.com/edumu10/YouTubeKit", revision: "684222aa0379ca61fc47edc09ff5bba48e85340c"),
+        // unreadable watch page no longer hiding the streams of the others, and a second HLS client. See FORK.md, «Extractor».
+        .package(url: "https://github.com/edumu10/YouTubeKit", revision: "098121445817a21ff0be75e8e3284f7d33b7b729"),
         .package(path: "../InnerTubeKit"),
     ],
     targets: [
