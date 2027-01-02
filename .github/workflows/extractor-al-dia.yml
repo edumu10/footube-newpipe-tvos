@@ -1,0 +1,25 @@
+name: Extractor al día
+
+# Cada lunes mira si YouTubeKit o yt-dlp/ejs tienen novedades y lo apunta en una incidencia.
+# Nunca cambia código, fusiona ni publica. Dura unos segundos en un runner gratuito.
+on:
+  schedule:
+    - cron: "43 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/extractor-al-dia.sh

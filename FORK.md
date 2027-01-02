@@ -73,7 +73,7 @@ Los enlaces de vídeo los consigue [edumu10/YouTubeKit](https://github.com/edumu
 - Si falla un cliente de YouTube, o no se entiende la página del vídeo, se usan los enlaces de los demás clientes.
 - Se ha quitado el descifrado antiguo con expresiones regulares (`Cipher.swift`), que ya no usaba nadie.
 
-La revisión usada está fijada en `Packages/FooTubeCore/Package.swift`; nada se actualiza solo.
+La revisión usada está fijada en `Packages/FooTubeCore/Package.swift`; nada se actualiza solo. Cada lunes, `.github/workflows/extractor-al-dia.yml` abre una incidencia si hay novedades. Los pasos para actualizar y volver atrás están en [docs/actualizar-extractor.md](docs/actualizar-extractor.md).
 
 ## Prueba diaria con YouTube
 
