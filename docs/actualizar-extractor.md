@@ -1,14 +1,24 @@
 # Actualizar el extractor
 
-El extractor tiene tres piezas, cada una fijada a una versión. Nada se actualiza solo.
+Cada pieza está fijada a una versión. Nada se actualiza solo.
 
 | Pieza | Dónde se fija |
 | --- | --- |
 | [edumu10/YouTubeKit](https://github.com/edumu10/YouTubeKit), nuestra copia | `revision:` en `Packages/FooTubeCore/Package.swift` |
 | [alexeichhorn/YouTubeKit](https://github.com/alexeichhorn/YouTubeKit), el original | La base de la rama que usa la copia |
 | [yt-dlp/ejs](https://github.com/yt-dlp/ejs), que descifra los enlaces | `Sources/YouTubeKit/Resources` en la copia; versión anotada en `scripts/extractor-al-dia.sh` |
+| Versiones de cliente de YouTube | `Sources/YouTubeKit/InnerTube.swift` en la copia |
+| [b5i/YouTubeKit](https://github.com/b5i/YouTubeKit), para búsqueda y canales | `Packages/InnerTubeKit`; cómo actualizarlo, en su `VENDORED.md` |
 
 Cada lunes, `.github/workflows/extractor-al-dia.yml` abre una incidencia si hay novedades y la cierra cuando no las hay. También se puede ver con `scripts/extractor-al-dia.sh --ver`.
+
+## Versiones de cliente
+
+El extractor se presenta ante YouTube como cinco clientes (`CLIENTES` en el script). Sus versiones están escritas a mano, y el aviso las compara con las de yt-dlp, que las mantiene al día. Que sean distintas no significa que algo falle.
+
+- Cámbialas en la copia, todas juntas, solo cuando yt-dlp ya las use. La más nueva no siempre es mejor: yt-dlp mantiene algunas antiguas porque las siguientes solo dan formatos que no sirven.
+- La que importa más es `visionOS`, que da el HLS. Compruébala en la tele.
+- El catálogo (`Packages/InnerTubeKit`) repite la suya en cada petición. No la cambies suelta: se actualiza con una versión nueva de b5i/YouTubeKit. Si fallan la búsqueda o los canales pero no los vídeos, mira ahí.
 
 ## Cuándo
 
