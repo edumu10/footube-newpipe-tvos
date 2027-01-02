@@ -13,7 +13,7 @@ EJS_VERSION="0.9.0"
 CATALOGO_VERSION="v2.8.0"
 
 # Clientes de YouTube que usa el extractor: nombre en InnerTube.swift y en yt-dlp, que los mantiene al día.
-CLIENTES="visionOS:visionos tvSamsung:tv_samsung web:web webEmbed:web_embedded webCreator:web_creator"
+CLIENTES="visionOS:visionos iosProducer:ios_producer tvSamsung:tv_samsung web:web webEmbed:web_embedded webCreator:web_creator"
 
 COPIA="edumu10/YouTubeKit"
 ORIGINAL="alexeichhorn"
